@@ -33,16 +33,18 @@ git checkout part-01
 
 ## Quick start with Docker (recommended)
 
-You only need Docker with Compose v2. Everything else, including Java, Maven, Ollama and the model, runs in containers.
+You only need Docker with Compose v2, `make` and `curl`. Everything else, including Java, Maven, Ollama and the model, runs in containers. Run `make` on its own to see every target, the variables it reads and examples.
 
 ```bash
-./scripts/start.sh
-./scripts/ask.sh "What is a pregão eletrônico?"
-./scripts/ask.sh --json "Which law governs public procurement in Brazil?"
-./scripts/stop.sh            # add --clean to delete the downloaded model
+make doctor                                   # check prerequisites
+make start                                    # build and start everything, wait until ready
+make ask Q="What is a pregão eletrônico?"     # stream an answer
+make ask-json Q="Which law governs public procurement in Brazil?"
+make stop                                     # stop (keeps the downloaded model)
+make clean                                    # also delete the model volume and target/
 ```
 
-`start.sh` runs `docker compose up --build -d`, which starts three services:
+`make start` runs `docker compose up --build -d`, which starts three services:
 
 | Service | What it does |
 | --- | --- |
@@ -50,34 +52,30 @@ You only need Docker with Compose v2. Everything else, including Java, Maven, Ol
 | `ollama-pull` | Downloads the model once, then exits |
 | `app` | Builds and runs the Spring Boot app on port 8080 |
 
-The first start downloads about 5 GB for the default model and can take several minutes. Later starts reuse the `ollama` volume.
+The first start downloads about 5 GB for the default model and can take several minutes. Later starts reuse the `ollama` volume. Use `make status` and `make logs SERVICE=app` to see what is running.
 
 ## Local development
 
 To run the app on your machine and only Ollama in Docker (faster restarts while you change code), you need Java 25:
 
 ```bash
-./scripts/dev.sh
+make dev        # starts Ollama, pulls the model, then ./mvnw spring-boot:run
+make test       # compile and run tests (no Ollama needed)
+make build      # package the jar
+make image      # build the Docker image
 ```
 
-It starts Ollama, pulls the model, then runs `./mvnw spring-boot:run`. The Maven wrapper downloads Maven 3.9.11 on first use, so you don't need Maven installed. On Windows use `mvnw.cmd`.
-
-Other useful commands:
-
-```bash
-./mvnw verify               # compile and run tests (no Ollama needed)
-./mvnw spring-boot:run      # run against an Ollama already on localhost:11434
-```
+The Maven wrapper downloads Maven 3.9.11 on first use, so you don't need Maven installed. On Windows, without `make`, use `mvnw.cmd` and the `docker compose` commands shown in the Makefile.
 
 ## Downloading public contracts from PNCP
 
 The repo includes a worker that downloads contracts from PNCP's public consultation API (`GET https://pncp.gov.br/api/consulta/v1/contratos`). It needs no API key. Part 3 ingests these files into pgvector.
 
 ```bash
-./scripts/download-contracts.sh                           # last 7 days up to yesterday
-./scripts/download-contracts.sh 2026-11-01 2026-11-07     # a date range, inclusive
-./scripts/download-contracts.sh 2026-11-01 2026-11-07 <CNPJ>   # one agency only
-./scripts/download-contracts.sh 2026-11-01 2026-11-07 --local  # Maven wrapper instead of Docker
+make contracts                                       # last 7 days up to yesterday
+make contracts FROM=2026-11-01 TO=2026-11-07         # a date range, inclusive
+make contracts FROM=2026-11-01 TO=2026-11-07 CNPJ=<14-digit CNPJ>   # one agency only
+make contracts-local FROM=2026-11-01 TO=2026-11-07   # Maven wrapper instead of Docker
 ```
 
 The worker writes one file per publication day to `data/pncp/contratos/YYYY-MM-DD.ndjson`, one contract per line, exactly as PNCP returns it (fields such as `numeroControlePNCP`, `orgaoEntidade`, `objetoContrato`, `nomeRazaoSocialFornecedor`, `valorGlobal`, `dataAssinatura`). It requests 500 records per page (the API maximum), retries failed pages with exponential backoff, and pauses between pages. Days that already have a file are skipped, so an interrupted run can be repeated with the same dates. `data/` is in `.gitignore`.
@@ -86,14 +84,15 @@ A single day across all of Brazil can hold thousands of contracts, so start with
 
 ## Configuration
 
-Copy `.env.example` to `.env` to change settings (the scripts do this for you on first run).
+Set variables on the command line (`make start OLLAMA_MODEL=qwen3:4b`) or in `.env`, which `make start` creates from `.env.example` on first run. `make help` lists them all with their current values.
 
 | Variable | Default | Used by |
 | --- | --- | --- |
-| `OLLAMA_MODEL` | `qwen3:8b` | Compose, scripts and the app |
-| `BASE_URL` | `http://localhost:8080` | `scripts/ask.sh` |
-| `PNCP_FROM`, `PNCP_TO` | last 7 days | PNCP worker (`yyyy-MM-dd`) |
-| `PNCP_CNPJ_ORGAO` | empty (all agencies) | PNCP worker |
+| `OLLAMA_MODEL` | `qwen3:8b` | Compose and the app |
+| `BASE_URL` | `http://localhost:8080` | `make ask`, `make ask-json` |
+| `FROM`, `TO` | last 7 days | `make contracts` (`yyyy-MM-dd`) |
+| `CNPJ` | empty (all agencies) | `make contracts` |
+| `SERVICE` | `app` | `make logs` |
 
 On a machine without a GPU, a smaller model such as `qwen3:4b` answers faster. To use an NVIDIA GPU, uncomment the `deploy` block in `compose.yaml`.
 
@@ -113,7 +112,7 @@ At this stage the model answers from its training data, so some answers will be 
 ├── compose.yaml              # Ollama, model download and app
 ├── Dockerfile                # multi-stage build on JDK 25
 ├── mvnw, mvnw.cmd, .mvn/     # Maven wrapper
-├── scripts/                  # start, dev, ask, stop, download-contracts
+├── Makefile                  # every command; run `make` for help
 ├── src/main/java/.../chat    # chat endpoints
 ├── src/main/java/.../pncp    # PNCP contracts download worker
 ├── src/main/resources/       # application.yaml
@@ -125,4 +124,4 @@ At this stage the model answers from its training data, so some answers will be 
 - **Port 11434 or 8080 already in use:** stop the local Ollama or app using it, or change the published port in `compose.yaml`.
 - **`ollama-pull` fails:** check the model name in `.env` against the [Ollama library](https://ollama.com/library).
 - **Slow answers:** pick a smaller model, or enable the GPU block in `compose.yaml`.
-- **Logs:** `docker compose logs -f app` or `docker compose logs -f ollama`.
+- **Logs:** `make logs` or `make logs SERVICE=ollama`.

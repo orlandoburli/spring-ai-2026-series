@@ -50,7 +50,7 @@ services:
       retries: 30
 
   # One-shot job: downloads PNCP contracts into ./data/pncp/contratos.
-  # Not started by "docker compose up"; run it with ./scripts/download-contracts.sh
+  # Not started by "docker compose up"; run it with: make contracts
   worker:
     build: .
     profiles: ["worker"]
