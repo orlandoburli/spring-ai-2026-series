@@ -33,7 +33,9 @@ git checkout part-01
 
 ## Quick start with Docker (recommended)
 
-You only need Docker with Compose v2, `make` and `curl`. Everything else, including Java, Maven, Ollama and the model, runs in containers. Run `make` on its own to see every target, the variables it reads and examples.
+You need Docker with Compose v2, `make` and `curl`. Java and Maven run in containers. Run `make` on its own to see every target, the variables it reads and examples.
+
+**Where Ollama runs.** On macOS, `make` uses a native Ollama by default, because Docker Desktop on a Mac has no GPU access and Ollama in a container runs on the CPU only, which is several times slower. Install it from [ollama.com/download](https://ollama.com/download) (or `brew install ollama`) and open the app once; `make start` pulls the model for you. On Linux and Windows, Ollama runs in Docker by default. Override either way with `OLLAMA=native` or `OLLAMA=docker`.
 
 ```bash
 make doctor                                   # check prerequisites
@@ -44,15 +46,15 @@ make stop                                     # stop (keeps the downloaded model
 make clean                                    # also delete the model volume and target/
 ```
 
-`make start` runs `docker compose up --build -d`, which starts three services:
+`make start` makes sure Ollama is up and the model is pulled, then runs `docker compose up --build -d app`. The Compose services:
 
 | Service | What it does |
 | --- | --- |
-| `ollama` | Runs the local model server on port 11434 |
-| `ollama-pull` | Downloads the model once, then exits |
 | `app` | Builds and runs the Spring Boot app on port 8080 |
+| `ollama` | Local model server on port 11434 (only with `OLLAMA=docker`) |
+| `ollama-pull` | Downloads the model once, then exits (only with `OLLAMA=docker`) |
 
-The first start downloads about 5 GB for the default model and can take several minutes. Later starts reuse the `ollama` volume. Use `make status` and `make logs SERVICE=app` to see what is running.
+The first start downloads about 5 GB for the default model and can take several minutes. Switching from `OLLAMA=docker` to native? Run `make stop` first so the container frees port 11434. Use `make status` and `make logs SERVICE=app` to see what is running.
 
 ## Local development
 
@@ -89,10 +91,14 @@ Set variables on the command line (`make start OLLAMA_MODEL=qwen3:4b`) or in `.e
 | Variable | Default | Used by |
 | --- | --- | --- |
 | `OLLAMA_MODEL` | `qwen3:8b` | Compose and the app |
+| `OLLAMA` | `native` on macOS, `docker` elsewhere | Where Ollama runs |
+| `OLLAMA_THINK` | `false` | Whether thinking models reason before answering |
 | `BASE_URL` | `http://localhost:8080` | `make ask`, `make ask-json` |
 | `FROM`, `TO` | last 7 days | `make contracts` (`yyyy-MM-dd`) |
 | `CNPJ` | empty (all agencies) | `make contracts` |
 | `SERVICE` | `app` | `make logs` |
+
+qwen3 is a thinking model: unless told otherwise, it writes out its reasoning before the answer, and `/chat` streams only the answer, so nothing appears until the reasoning ends. The app sets Spring AI's `spring.ai.ollama.chat.think` to `false` so answers start streaming right away. Set `OLLAMA_THINK=true` to compare quality on harder questions.
 
 On a machine without a GPU, a smaller model such as `qwen3:4b` answers faster. To use an NVIDIA GPU, uncomment the `deploy` block in `compose.yaml`.
 
@@ -123,5 +129,6 @@ At this stage the model answers from its training data, so some answers will be 
 
 - **Port 11434 or 8080 already in use:** stop the local Ollama or app using it, or change the published port in `compose.yaml`.
 - **`ollama-pull` fails:** check the model name in `.env` against the [Ollama library](https://ollama.com/library).
-- **Slow answers:** pick a smaller model, or enable the GPU block in `compose.yaml`.
+- **Slow answers:** on macOS, use native Ollama (the default; check with `make doctor`). Elsewhere, pick a smaller model or enable the GPU block in `compose.yaml`. Keep `OLLAMA_THINK=false` unless you need the reasoning.
+- **`make start` says native Ollama is not running:** open the Ollama app, or use `make start OLLAMA=docker`.
 - **Logs:** `make logs` or `make logs SERVICE=ollama`.

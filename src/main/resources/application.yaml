@@ -7,6 +7,9 @@ spring:
       chat:
         # Spring AI 1.x used spring.ai.ollama.chat.options.model
         model: ${OLLAMA_MODEL:qwen3:8b}
+        # Thinking models (qwen3, deepseek-r1) reason before answering when this is unset.
+        # Off by default so answers start streaming right away; set OLLAMA_THINK=true to compare.
+        think: ${OLLAMA_THINK:false}
 
 # PNCP contracts download worker (runs only with the "worker" profile)
 pncp:
