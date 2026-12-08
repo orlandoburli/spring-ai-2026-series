@@ -1,0 +1,69 @@
+# Runs the whole stack: Ollama, a one-shot model download, and the app.
+#   docker compose up --build
+# Change the model in .env (copy .env.example).
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    # Uncomment to use an NVIDIA GPU (requires the NVIDIA Container Toolkit):
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  ollama-pull:
+    image: ollama/ollama:latest
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["/bin/sh", "-c", "ollama pull ${OLLAMA_MODEL:-qwen3:8b}"]
+    restart: "no"
+
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_AI_OLLAMA_BASE_URL: http://ollama:11434
+      SPRING_AI_OLLAMA_CHAT_MODEL: ${OLLAMA_MODEL:-qwen3:8b}
+    depends_on:
+      ollama-pull:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/localhost/8080' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # One-shot job: downloads PNCP contracts into ./data/pncp/contratos.
+  # Not started by "docker compose up"; run it with ./scripts/download-contracts.sh
+  worker:
+    build: .
+    profiles: ["worker"]
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      SPRING_PROFILES_ACTIVE: worker
+      PNCP_FROM: ${PNCP_FROM:-}
+      PNCP_TO: ${PNCP_TO:-}
+      PNCP_CNPJ_ORGAO: ${PNCP_CNPJ_ORGAO:-}
+      PNCP_OUTPUT_DIR: /data/pncp
+    volumes:
+      - ./data:/data
+    restart: "no"
+
+volumes:
+  ollama:

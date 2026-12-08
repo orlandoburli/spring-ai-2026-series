@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: procurement-assistant
+  ai:
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        # Spring AI 1.x used spring.ai.ollama.chat.options.model
+        model: ${OLLAMA_MODEL:qwen3:8b}
+
+# PNCP contracts download worker (runs only with the "worker" profile)
+pncp:
+  base-url: https://pncp.gov.br/api/consulta
+  from: ${PNCP_FROM:}            # yyyy-MM-dd; default: 7 days before "to"
+  to: ${PNCP_TO:}                # yyyy-MM-dd; default: yesterday
+  cnpj-orgao: ${PNCP_CNPJ_ORGAO:}  # optional: only one agency's contracts
+  page-size: 500                 # API maximum
+  output-dir: ${PNCP_OUTPUT_DIR:./data/pncp}
+  max-attempts: 5
+  backoff: 2s
+  pause-between: 500ms
