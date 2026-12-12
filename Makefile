@@ -33,6 +33,14 @@ export OPENCODE_MODEL
 # OPENCODE_API_KEY (and optionally OPENCODE_BASE_URL) come from .env or the environment.
 export OPENCODE_API_KEY
 export OPENCODE_BASE_URL
+# An exported empty variable would override the application.yaml default (an empty
+# base URL sends requests to api.openai.com), so only export the ones that have a value.
+ifeq ($(strip $(OPENCODE_API_KEY)),)
+unexport OPENCODE_API_KEY
+endif
+ifeq ($(strip $(OPENCODE_BASE_URL)),)
+unexport OPENCODE_BASE_URL
+endif
 export HOST_UID := $(shell id -u)
 export HOST_GID := $(shell id -g)
 
