@@ -2,14 +2,22 @@ spring:
   application:
     name: procurement-assistant
   ai:
-    ollama:
-      base-url: http://localhost:11434
+    # OpenCode serves many models behind one OpenAI-compatible API, so the app uses
+    # Spring AI's OpenAI starter with a different base URL. Key: opencode.ai/console
+    openai:
+      base-url: ${OPENCODE_BASE_URL:https://opencode.ai/inference/openai/v1}
+      api-key: ${OPENCODE_API_KEY:}
       chat:
-        # Spring AI 1.x used spring.ai.ollama.chat.options.model
-        model: ${OLLAMA_MODEL:qwen3:8b}
-        # Thinking models (qwen3, deepseek-r1) reason before answering when this is unset.
-        # Off by default so answers start streaming right away; set OLLAMA_THINK=true to compare.
-        think: ${OLLAMA_THINK:false}
+        # Spring AI 1.x used spring.ai.openai.chat.options.model
+        model: ${OPENCODE_MODEL:deepseek-v4.1-flash}
+    # Part 1 only chats. Embeddings arrive in part 3; the other OpenAI models stay off.
+    model:
+      embedding: none
+      image: none
+      audio:
+        speech: none
+        transcription: none
+      moderation: none
 
 # PNCP contracts download worker (runs only with the "worker" profile)
 pncp:

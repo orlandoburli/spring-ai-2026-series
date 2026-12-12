@@ -10,21 +10,17 @@ SHELL := /bin/bash
 -include .env
 
 ##@ Variables
-OLLAMA_MODEL ?= qwen3:8b                ## Ollama chat model used by Compose and the app
-OLLAMA       ?=                         ## Where Ollama runs: native or docker (empty: native on macOS, docker elsewhere)
-OLLAMA_THINK ?= false                   ## Let thinking models (qwen3) reason before answering; slower first token
+OPENCODE_MODEL ?= deepseek-v4.1-flash  ## Chat model ID from the OpenCode console (API tab)
 BASE_URL     ?= http://localhost:8080   ## Where `make ask` sends questions
 Q            ?=                         ## Question for `make ask` / `make ask-json`
 FROM         ?=                         ## First publication date for `make contracts` (yyyy-MM-dd; default: 7 days before TO)
 TO           ?=                         ## Last publication date for `make contracts` (yyyy-MM-dd; default: yesterday)
 CNPJ         ?=                         ## Only contracts of this agency (14-digit CNPJ) for `make contracts`
-SERVICE      ?= app                     ## Compose service for `make logs` (app, ollama, ollama-pull)
+SERVICE      ?= app                     ## Compose service for `make logs`
 COMPOSE      ?= docker compose          ## Compose command
 
 # Make keeps the spaces before a trailing comment in a value; strip them.
-override OLLAMA_MODEL := $(strip $(OLLAMA_MODEL))
-override OLLAMA       := $(strip $(OLLAMA))
-override OLLAMA_THINK := $(strip $(OLLAMA_THINK))
+override OPENCODE_MODEL := $(strip $(OPENCODE_MODEL))
 override BASE_URL     := $(strip $(BASE_URL))
 override Q            := $(strip $(Q))
 override FROM         := $(strip $(FROM))
@@ -33,27 +29,10 @@ override CNPJ         := $(strip $(CNPJ))
 override SERVICE      := $(strip $(SERVICE))
 override COMPOSE      := $(strip $(COMPOSE))
 
-export OLLAMA_MODEL
-export OLLAMA_THINK
-
-# Native Ollama on macOS by default: Docker Desktop on a Mac has no GPU access, so
-# Ollama in a container runs on the CPU only. Elsewhere, Ollama runs in Docker.
-ifeq ($(OLLAMA),)
-  ifeq ($(shell uname -s),Darwin)
-    override OLLAMA := native
-  else
-    override OLLAMA := docker
-  endif
-endif
-ifeq ($(OLLAMA),docker)
-  export COMPOSE_PROFILES := ollama
-  export OLLAMA_BASE_URL  := http://ollama:11434
-else ifeq ($(OLLAMA),native)
-  export OLLAMA_BASE_URL  := http://host.docker.internal:11434
-else
-  $(error OLLAMA must be native or docker, not "$(OLLAMA)")
-endif
-NATIVE_OLLAMA_URL := http://localhost:11434
+export OPENCODE_MODEL
+# OPENCODE_API_KEY (and optionally OPENCODE_BASE_URL) come from .env or the environment.
+export OPENCODE_API_KEY
+export OPENCODE_BASE_URL
 export HOST_UID := $(shell id -u)
 export HOST_GID := $(shell id -g)
 
@@ -72,7 +51,7 @@ endif
 help: ## Show this help
 	@printf "$(BOLD)Spring AI in 2026: procurement assistant$(RESET)\n"
 	@printf "Usage: make $(CYAN)<target>$(RESET) [VARIABLE=value ...]\n"
-	@printf "$(DIM)Ollama: $(OLLAMA) at $(if $(filter native,$(OLLAMA)),$(NATIVE_OLLAMA_URL),Docker service ollama), model $(OLLAMA_MODEL), thinking $(OLLAMA_THINK)$(RESET)\n"
+	@printf "$(DIM)Model: $(OPENCODE_MODEL) at $(or $(OPENCODE_BASE_URL),OpenCode), API key $(if $(OPENCODE_API_KEY),set,not set)$(RESET)\n"
 	@awk 'BEGIN { FS = ":.*## " } \
 	  /^##@ / && $$0 !~ /Variables/ { printf "\n$(BOLD)%s$(RESET)\n", substr($$0, 5); next } \
 	  /^[a-zA-Z0-9_-]+:.*## / { printf "  $(CYAN)%-16s$(RESET) %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -81,18 +60,18 @@ help: ## Show this help
 	    split($$0, parts, "## "); split(parts[1], lhs, "\\?="); \
 	    name = lhs[1]; gsub(/ /, "", name); value = lhs[2]; gsub(/^ +| +$$/, "", value); \
 	    if (value == "") value = "empty"; \
-	    printf "  $(CYAN)%-13s$(RESET) %s $(DIM)[%s]$(RESET)\n", name, parts[2], value }' $(MAKEFILE_LIST)
+	    printf "  $(CYAN)%-15s$(RESET) %s $(DIM)[%s]$(RESET)\n", name, parts[2], value }' $(MAKEFILE_LIST)
 	@printf "\n$(BOLD)Examples$(RESET)\n"
 	@printf "  make start\n"
 	@printf "  make ask Q=\"What is a pregão eletrônico?\"\n"
 	@printf "  make contracts FROM=2026-11-01 TO=2026-11-07\n"
-	@printf "  make start OLLAMA=docker OLLAMA_MODEL=qwen3:4b\n"
-	@printf "  make ask Q=\"Explique o art. 75 da Lei 14.133\" OLLAMA_THINK=true\n"
+	@printf "  make start OPENCODE_MODEL=kimi-k3\n"
+	@printf "  make ask Q=\"Explique o art. 75 da Lei 14.133\"\n"
 	@printf "\nRun $(CYAN)make doctor$(RESET) to check prerequisites.\n"
 
 ##@ Run the stack
 .PHONY: start stop restart status logs clean
-start: env ollama ## Make sure Ollama and the model are ready, build and start the app, wait until ready
+start: env key ## Check the OpenCode key, build and start the app, wait until ready
 	@echo "Building and starting the app (first run takes a few minutes)..."
 	@$(COMPOSE) up --build -d app
 	@printf "Waiting for $(BASE_URL) "
@@ -103,27 +82,27 @@ start: env ollama ## Make sure Ollama and the model are ready, build and start t
 	done; \
 	printf "\nThe app did not start in time. See: make logs\n" >&2; exit 1
 
-stop: ## Stop the stack (keeps the downloaded model)
-	@$(COMPOSE) --profile ollama --profile worker down
+stop: ## Stop the stack
+	@$(COMPOSE) --profile worker down
 
 restart: stop start ## Stop, rebuild and start again
 
 status: ## Show the state of each container
 	@$(COMPOSE) ps
 
-logs: ## Follow logs of one service (SERVICE=app, or ollama/ollama-pull when OLLAMA=docker)
+logs: ## Follow logs of one service (SERVICE=app)
 	@$(COMPOSE) logs -f $(SERVICE)
 
-clean: ## Stop the stack, delete the downloaded model volume and the Maven build output
-	@$(COMPOSE) --profile ollama --profile worker down --volumes
+clean: ## Stop the stack and delete the Maven build output
+	@$(COMPOSE) --profile worker down --volumes
 	@rm -rf target
-	@echo "Removed containers, the Docker ollama volume and target/. Downloaded contracts in data/ and native Ollama models were kept."
+	@echo "Removed containers and target/. Downloaded contracts in data/ were kept."
 
 ##@ Ask the assistant
 .PHONY: ask ask-json
 ask: ## Stream an answer: make ask Q="your question"
 	@test -n "$(Q)" || { echo 'Usage: make ask Q="your question"' >&2; exit 2; }
-	@curl -sN -G "$(BASE_URL)/chat" --data-urlencode "q=$(Q)" | awk '{ sub(/^data:/, ""); printf "%s", $$0; fflush() }'; echo
+	@curl -sN -G "$(BASE_URL)/chat" --data-urlencode "q=$(Q)" | awk '/^data:/ { sub(/^data: ?/, ""); if (n++) printf "\n"; printf "%s", $$0; fflush(); next } { n = 0 }'; echo
 
 ask-json: ## Get a structured JSON answer: make ask-json Q="your question"
 	@test -n "$(Q)" || { echo 'Usage: make ask-json Q="your question"' >&2; exit 2; }
@@ -143,46 +122,35 @@ contracts-local: ## Same as contracts, but runs with the Maven wrapper (requires
 	  $(MVNW) -q spring-boot:run -Dspring-boot.run.profiles=worker
 
 ##@ Development (Java 25 on your machine)
-.PHONY: ollama dev build test image doctor
-ollama: env ## Make sure Ollama is running (native or Docker, see OLLAMA) and the model is pulled
-ifeq ($(OLLAMA),native)
-	@curl -sf $(NATIVE_OLLAMA_URL)/api/version >/dev/null || { \
-	  printf "Native Ollama is not running at $(NATIVE_OLLAMA_URL).\n" >&2; \
-	  printf "  Install it from https://ollama.com/download (or: brew install ollama),\n" >&2; \
-	  printf "  open the Ollama app (or run: ollama serve), then run make start again.\n" >&2; \
-	  printf "  To use Ollama in Docker instead (CPU only on macOS): make start OLLAMA=docker\n" >&2; \
+.PHONY: key dev build test image doctor
+key: env ## Check that OPENCODE_API_KEY is set (in .env or the environment)
+	@test -n "$(OPENCODE_API_KEY)" || { \
+	  printf "OPENCODE_API_KEY is not set.\n" >&2; \
+	  printf "  1. Open https://opencode.ai/console, go to the API tab and click Create API key.\n" >&2; \
+	  printf "  2. Add a few dollars of balance (Billing); part 1 costs a fraction of a cent per question.\n" >&2; \
+	  printf "  3. Put the key in .env: OPENCODE_API_KEY=oc_sk_...\n" >&2; \
 	  exit 1; }
-	@echo "Using native Ollama at $(NATIVE_OLLAMA_URL); pulling $(OLLAMA_MODEL) if needed..."
-	@if command -v ollama >/dev/null 2>&1; then ollama pull $(OLLAMA_MODEL); \
-	 else curl -sf $(NATIVE_OLLAMA_URL)/api/pull -d '{"model":"$(OLLAMA_MODEL)","stream":false}' >/dev/null; fi
-else
-	@echo "Using Ollama in Docker; pulling $(OLLAMA_MODEL) if needed..."
-	@$(COMPOSE) up -d ollama
-	@$(COMPOSE) run --rm ollama-pull
-endif
 
-dev: ollama ## Run the app on your machine against Ollama (fast restarts)
+dev: key ## Run the app on your machine with the Maven wrapper (fast restarts)
 	@$(MVNW) spring-boot:run
 
 build: ## Compile and package the app (skips tests)
 	@$(MVNW) -B -q package -DskipTests
 	@ls -1 target/*.jar
 
-test: ## Compile and run the tests (no Ollama needed)
+test: ## Compile and run the tests (no API key or network to the model needed)
 	@$(MVNW) -B verify
 
 image: ## Build the Docker image only
 	@docker build -t procurement-assistant .
 
-doctor: ## Check Docker, Compose, curl, Ollama (native or Docker) and, for dev, Java 25
+doctor: ## Check Docker, Compose, curl, the OpenCode key and, for dev, Java 25
 	@ok=1; \
 	check() { if command -v $$1 >/dev/null 2>&1; then printf "  $(CYAN)ok$(RESET)      %s\n" "$$1"; else printf "  missing $$1 %s\n" "$$2"; ok=0; fi; }; \
 	check docker "(required)"; \
 	check curl "(required for make ask)"; \
-	if [ "$(OLLAMA)" = native ]; then \
-	  if curl -sf $(NATIVE_OLLAMA_URL)/api/version >/dev/null 2>&1; then printf "  $(CYAN)ok$(RESET)      native Ollama at %s\n" "$(NATIVE_OLLAMA_URL)"; \
-	  else printf "  missing native Ollama at $(NATIVE_OLLAMA_URL): install from https://ollama.com/download and open it (or use OLLAMA=docker)\n"; ok=0; fi; \
-	else printf "  $(CYAN)ok$(RESET)      Ollama runs in Docker (OLLAMA=docker)\n"; fi; \
+	if [ -n "$(OPENCODE_API_KEY)" ]; then printf "  $(CYAN)ok$(RESET)      OPENCODE_API_KEY is set\n"; \
+	else printf "  missing OPENCODE_API_KEY in .env (run make key for instructions)\n"; ok=0; fi; \
 	if $(COMPOSE) version >/dev/null 2>&1; then printf "  $(CYAN)ok$(RESET)      %s\n" "$(COMPOSE)"; else printf "  missing $(COMPOSE) (required)\n"; ok=0; fi; \
 	if command -v java >/dev/null 2>&1; then \
 	  v=$$(java -version 2>&1 | grep -m1 'version' | sed -E 's/.*version "([0-9]+).*/\1/'); \
