@@ -8,11 +8,11 @@ Each article has a git tag. Check out a tag to get the code as it stood at the e
 git checkout part-03
 ```
 
-| Part | Topic | Tag |
+| Part | Article | Tag |
 | --- | --- | --- |
-| 1 | Spring AI in 2026: what changed, and the smallest working app | `part-01` |
-| 2 | Foundations on Boot 4: providers, structured output, null safety | `part-02` |
-| 3 | Ingestion: PNCP contracts and Brazilian Law 14.133/2021 into pgvector | `part-03` |
+| 1 | [Spring AI in 2026, Part 1: What Changed and Why Java Teams Should Care](https://blog.orlandoburli.com.br/spring-ai-in-2026-what-changed-and-why-java-teams-should-care-5a40d0a3fa47) | `part-01` |
+| 2 | [Spring AI in 2026, Part 2: Foundations on Boot 4](https://blog.orlandoburli.com.br/foundations-on-boot-4-one-chatclient-many-models-validated-output-0a07def86274) | `part-02` |
+| 3 | Spring AI in 2026, Part 3: Ingestion into pgvector (coming soon) | `part-03` |
 | 4 | Modular RAG: query rewriting, multi-query, reranking | `part-04` |
 | 5 | Memory with the Session API | `part-05` |
 | 6 | Tools and the agentic loop | `part-06` |
@@ -20,6 +20,8 @@ git checkout part-03
 | 8 | Evaluation as a deploy gate | `part-08` |
 | 9 | Production: tracing, cost, resilience | `part-09` |
 | 10 | MCP and multi-agent: the assistant as an MCP server, A2A and Agent Skills | `part-10` |
+
+All published parts are collected in the [Spring AI in 2026 list](https://medium.com/@orlando.burli/list/spring-ai-in-2026-0efb31832e2f) on Medium.
 
 ## Versions
 
