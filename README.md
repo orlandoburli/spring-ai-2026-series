@@ -135,7 +135,7 @@ make ingest     # prints how many documents each file produced
 make ingest     # again: every file is skipped
 ```
 
-planalto.gov.br resets many connections that do not come from a browser. If `make law` fails, open the page it prints, save it (HTML only) as `data/lei/l14133.htm` and run `make ingest`.
+`make law` downloads the updated text published by Brazil's Chamber of Deputies (planalto.gov.br, the other official source, resets many connections that do not come from a browser). If it fails, open the page it prints, save it (HTML only) as `data/lei/l14133.htm` and run `make ingest`.
 
 **Running it again.** Ids come from the contract or article number, so a changed file replaces its rows. The `ingested_file` table records each file's SHA-256, and unchanged files are not embedded again. Deleting a row forces that file through.
 

@@ -18,7 +18,7 @@ FROM         ?=                         ## First publication date for `make cont
 TO           ?=                         ## Last publication date for `make contracts` (yyyy-MM-dd; default: yesterday)
 CNPJ         ?=                         ## Only contracts of this agency (14-digit CNPJ) for `make contracts`
 DB_PORT      ?= 5433                    ## Host port of the pgvector database
-LAW_URL      ?= https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2021/lei/l14133.htm  ## Page `make law` downloads
+LAW_URL      ?= https://www2.camara.leg.br/legin/fed/lei/2021/lei-14133-1-abril-2021-791222-normaatualizada-pl.html  ## Page `make law` downloads
 SERVICE      ?= app                     ## Compose service for `make logs`
 COMPOSE      ?= docker compose          ## Compose command
 
@@ -150,7 +150,7 @@ law: ## Download the page of Brazilian Law 14.133/2021 into data/lei/l14133.htm
 	  mv data/lei/l14133.htm.tmp data/lei/l14133.htm; echo "Saved data/lei/l14133.htm"; \
 	else \
 	  rm -f data/lei/l14133.htm.tmp; \
-	  printf "planalto.gov.br refused the download (it resets many non-browser connections).\nOpen %s\nin your browser, save the page (HTML only) as data/lei/l14133.htm and run make ingest.\n" "$(LAW_URL)" >&2; \
+	  printf "The download failed.\nOpen %s\nin your browser, save the page (HTML only) as data/lei/l14133.htm and run make ingest.\n" "$(LAW_URL)" >&2; \
 	  exit 1; \
 	fi
 
