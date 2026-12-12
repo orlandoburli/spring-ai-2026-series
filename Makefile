@@ -13,6 +13,7 @@ SHELL := /bin/bash
 OPENCODE_MODEL ?= deepseek-v4.1-flash  ## Chat model ID from the OpenCode console (API tab)
 BASE_URL     ?= http://localhost:8080   ## Where `make ask` sends questions
 Q            ?=                         ## Question for `make ask` / `make ask-json`
+MODEL        ?=                         ## Model for one question, from the allowed list (empty: the default)
 FROM         ?=                         ## First publication date for `make contracts` (yyyy-MM-dd; default: 7 days before TO)
 TO           ?=                         ## Last publication date for `make contracts` (yyyy-MM-dd; default: yesterday)
 CNPJ         ?=                         ## Only contracts of this agency (14-digit CNPJ) for `make contracts`
@@ -23,6 +24,7 @@ COMPOSE      ?= docker compose          ## Compose command
 override OPENCODE_MODEL := $(strip $(OPENCODE_MODEL))
 override BASE_URL     := $(strip $(BASE_URL))
 override Q            := $(strip $(Q))
+override MODEL        := $(strip $(MODEL))
 override FROM         := $(strip $(FROM))
 override TO           := $(strip $(TO))
 override CNPJ         := $(strip $(CNPJ))
@@ -74,7 +76,7 @@ help: ## Show this help
 	@printf "  make ask Q=\"What is a pregão eletrônico?\"\n"
 	@printf "  make contracts FROM=2026-11-01 TO=2026-11-07\n"
 	@printf "  make start OPENCODE_MODEL=kimi-k3\n"
-	@printf "  make ask Q=\"Explique o art. 75 da Lei 14.133\"\n"
+	@printf "  make ask-json Q=\"Explique o art. 75 da Lei 14.133\" MODEL=kimi-k3\n"
 	@printf "\nRun $(CYAN)make doctor$(RESET) to check prerequisites.\n"
 
 ##@ Run the stack
@@ -110,11 +112,11 @@ clean: ## Stop the stack and delete the Maven build output
 .PHONY: ask ask-json
 ask: ## Stream an answer: make ask Q="your question"
 	@test -n "$(Q)" || { echo 'Usage: make ask Q="your question"' >&2; exit 2; }
-	@curl -sN -G "$(BASE_URL)/chat" --data-urlencode "q=$(Q)" | awk '/^data:/ { sub(/^data: ?/, ""); if (n++) printf "\n"; printf "%s", $$0; fflush(); next } { n = 0 }'; echo
+	@curl -sN -G "$(BASE_URL)/chat" --data-urlencode "q=$(Q)" $(if $(MODEL),--data-urlencode "model=$(MODEL)") | awk '/^\{/ { print } /^data:/ { sub(/^data: ?/, ""); if (n++) printf "\n"; printf "%s", $$0; fflush(); next } { n = 0 }'; echo
 
 ask-json: ## Get a structured JSON answer: make ask-json Q="your question"
 	@test -n "$(Q)" || { echo 'Usage: make ask-json Q="your question"' >&2; exit 2; }
-	@curl -s -G "$(BASE_URL)/answer" --data-urlencode "q=$(Q)"; echo
+	@curl -s -G "$(BASE_URL)/answer" --data-urlencode "q=$(Q)" $(if $(MODEL),--data-urlencode "model=$(MODEL)"); echo
 
 ##@ PNCP data
 .PHONY: contracts contracts-local
