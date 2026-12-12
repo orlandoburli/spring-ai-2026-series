@@ -1,25 +1,25 @@
 # Spring AI in 2026: a production RAG assistant, step by step
 
-Companion code for a 10-part Medium series by [Orlando Burli Junior](https://www.linkedin.com/in/orlando-burli-junior/). The series builds one application, a chat assistant for Brazilian public procurement, with Spring Boot 4.2 and Spring AI 2.1. Its sources will be contracts and notices from PNCP (Portal Nacional de Contratações Públicas) and the text of Lei 14.133/2021.
+Companion code for a 10-part Medium series by [Orlando Burli Junior](https://www.linkedin.com/in/orlando-burli-junior/). The series builds one application, a chat assistant for Brazilian public procurement, with Spring Boot 4.2 and Spring AI 2.1. Its sources are contracts from PNCP (Portal Nacional de Contratações Públicas) and the text of Brazilian Law 14.133/2021.
 
 Each article has a git tag. Check out a tag to get the code as it stood at the end of that part:
 
 ```bash
-git checkout part-02
+git checkout part-03
 ```
 
 | Part | Topic | Tag |
 | --- | --- | --- |
 | 1 | Spring AI in 2026: what changed, and the smallest working app | `part-01` |
 | 2 | Foundations on Boot 4: providers, structured output, null safety | `part-02` |
-| 3 | Ingestion: PNCP documents and the law into pgvector | `part-03` |
+| 3 | Ingestion: PNCP contracts and Brazilian Law 14.133/2021 into pgvector | `part-03` |
 | 4 | Modular RAG: query rewriting, multi-query, reranking | `part-04` |
 | 5 | Memory with the Session API | `part-05` |
 | 6 | Tools and the agentic loop | `part-06` |
-| 7 | The assistant as an MCP server | `part-07` |
+| 7 | Guardrails: prompt injection, off-topic questions and personal data | `part-07` |
 | 8 | Evaluation as a deploy gate | `part-08` |
 | 9 | Production: tracing, cost, resilience | `part-09` |
-| 10 | Multi-agent with A2A and Agent Skills | `part-10` |
+| 10 | MCP and multi-agent: the assistant as an MCP server, A2A and Agent Skills | `part-10` |
 
 ## Versions
 
@@ -40,13 +40,16 @@ You need Docker with Compose v2, `make`, `curl` and an OpenCode API key. Java an
 ```bash
 make doctor                                   # check prerequisites and the key
 make start                                    # creates .env on first run; put OPENCODE_API_KEY there
+make contracts FROM=2026-11-02 TO=2026-11-02  # download one day of PNCP contracts
+make law                                      # download Brazilian Law 14.133/2021
+make ingest                                   # embed both into pgvector
 make ask Q="What is a pregão eletrônico?"     # stream an answer
 make ask-json Q="Which law governs public procurement in Brazil?"
 make stop                                     # stop the app
 make clean                                    # also delete target/
 ```
 
-`make start` checks that `OPENCODE_API_KEY` is set, then runs `docker compose up --build -d app`. The first start builds the image and takes a few minutes. Use `make status` and `make logs` to see what is running.
+`make start` checks that `OPENCODE_API_KEY` is set, then runs `docker compose up --build -d app`, which also starts PostgreSQL with pgvector. The first start builds the image and takes a few minutes. Use `make status` and `make logs` to see what is running.
 
 **Other providers.** The app uses Spring AI's OpenAI starter with OpenCode's base URL, so any OpenAI-compatible endpoint works (see the note on strict schemas in part 2): set `OPENCODE_BASE_URL` and `OPENCODE_MODEL` in `.env` (for example `https://api.openai.com/v1`, or a local Ollama at `http://host.docker.internal:11434/v1`).
 
@@ -55,7 +58,7 @@ make clean                                    # also delete target/
 To run the app on your machine (faster restarts while you change code), you need Java 25:
 
 ```bash
-make dev        # ./mvnw spring-boot:run with the key from .env
+make dev        # starts pgvector in Docker, then ./mvnw spring-boot:run with the key from .env
 make test       # compile and run tests (no API key needed)
 make build      # package the jar
 make image      # build the Docker image
@@ -65,7 +68,7 @@ The Maven wrapper downloads Maven 3.9.11 on first use, so you don't need Maven i
 
 ## Downloading public contracts from PNCP
 
-The repo includes a worker that downloads contracts from PNCP's public consultation API (`GET https://pncp.gov.br/api/consulta/v1/contratos`). It needs no API key. Part 3 ingests these files into pgvector.
+The repo includes a worker that downloads contracts from PNCP's public consultation API (`GET https://pncp.gov.br/api/consulta/v1/contratos`). It needs no API key. `make ingest` loads these files into pgvector (see part 3 below).
 
 ```bash
 make contracts                                       # last 7 days up to yesterday
@@ -89,6 +92,8 @@ Set variables on the command line (`make start OPENCODE_MODEL=kimi-k3`) or in `.
 | `OPENCODE_BASE_URL` | `https://opencode.ai/inference/openai/v1` | Compose and the app |
 | `BASE_URL` | `http://localhost:8080` | `make ask`, `make ask-json` |
 | `MODEL` | empty (the default model) | `make ask`, `make ask-json` |
+| `OPENCODE_EMBEDDING_MODEL` | `bge-m3` | ingestion and retrieval |
+| `DB_PORT` | `5433` | host port of the pgvector database |
 | `FROM`, `TO` | last 7 days | `make contracts` (`yyyy-MM-dd`) |
 | `CNPJ` | empty (all agencies) | `make contracts` |
 | `SERVICE` | `app` | `make logs` |
@@ -102,7 +107,7 @@ Any chat model ID from the console's API tab works. The key stays in `.env`, whi
 | `GET /chat?q=...&model=...` | The answer streamed as server-sent events |
 | `GET /answer?q=...&model=...` | JSON with `text`, `citations`, `confidence` and an optional `caveat` |
 
-The model still answers from its training data, so some answers and citations will be wrong. Part 3 grounds them in the real documents.
+Both endpoints answer from the documents in pgvector. Run `make ingest` first: with an empty database the assistant says it has nothing to answer from.
 
 ## Part 2: one ChatClient, many models, validated output
 
@@ -114,19 +119,40 @@ make ask-json Q="Quando a licitação é dispensável?" MODEL=kimi-k3
 
 **Validated output.** `/answer` sends the JSON schema of the `Answer` record to the provider and then checks the reply twice: `StructuredOutputValidationAdvisor` checks its shape, and Bean Validation checks its content. Each layer retries once, telling the model what was wrong, so one question costs at most four calls. A reply that still fails gets HTTP 502. A long answer can take more than a minute, so `application.yaml` raises the client timeout to 5 minutes and lets the SDK repeat a failed request only once.
 
-**Null safety.** The `chat` package is `@NullMarked`, and Error Prone runs NullAway on it during compilation. The JVM flags Error Prone needs are in `.mvn/jvm.config`.
+**Null safety.** The `chat` package (and `ingest`, from part 3) is `@NullMarked`, and Error Prone runs NullAway on it during compilation. The JVM flags Error Prone needs are in `.mvn/jvm.config`.
 
 With another provider, check that it accepts an optional field in a JSON schema. OpenAI's own models reject it in strict mode (HTTP 400 on `/answer`), because `caveat` is not listed as required.
+
+## Part 3: ingestion into pgvector
+
+**Two sources.** Each line of the PNCP files becomes one document. The law becomes one document per article (194 articles, plus 44-A and 184-A), without revoked wording.
+
+```bash
+make law        # data/lei/l14133.htm
+make ingest     # prints how many documents each file produced
+make ingest     # again: every file is skipped
+```
+
+planalto.gov.br resets many connections that do not come from a browser. If `make law` fails, open the page it prints, save it (HTML only) as `data/lei/l14133.htm` and run `make ingest`.
+
+**Running it again.** Ids come from the contract or article number, so a changed file replaces its rows. The `ingested_file` table records each file's SHA-256, and unchanged files are not embedded again. Deleting a row forces that file through.
+
+**Time and cost.** One day of contracts in all of Brazil is around 8,000 documents and takes about 5 minutes to embed; a week (32,651 contracts in our test) took about 20. Start with one day.
+
+**Grounded answers.** `QuestionAnswerAdvisor` adds the six closest documents to each question. `/answer` rejects a citation of anything that was not retrieved, in the same retry round as the other business rules.
+
+The retrieval is still naive: one search with your own words. Part 4 improves it.
 
 ## Project layout
 
 ```
 .
-├── compose.yaml              # app and PNCP worker
+├── compose.yaml              # app, pgvector, PNCP worker and ingestion job
 ├── Dockerfile                # multi-stage build on JDK 25
 ├── mvnw, mvnw.cmd, .mvn/     # Maven wrapper and JVM flags
 ├── Makefile                  # every command; run `make` for help
 ├── src/main/java/.../chat    # chat endpoints
+├── src/main/java/.../ingest  # ingestion job
 ├── src/main/java/.../pncp    # PNCP contracts download worker
 ├── src/main/resources/       # application.yaml
 └── .github/workflows/        # CI: build, test, Docker image
@@ -137,5 +163,6 @@ With another provider, check that it accepts an optional field in a JSON schema.
 - **`OPENCODE_API_KEY is not set`:** create a key in the console's API tab and put it in `.env`.
 - **HTTP 402 "Your balance is empty":** add balance in the console (Billing). Chat models are billed from the balance, not from an OpenCode Go subscription.
 - **HTTP 401:** the key is wrong or was revoked; create a new one.
+- **Port 5433 already in use:** set `DB_PORT` in `.env`.
 - **Port 8080 already in use:** stop the other app or change the published port in `compose.yaml`.
 - **Logs:** `make logs`.

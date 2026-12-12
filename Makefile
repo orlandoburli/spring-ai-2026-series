@@ -17,6 +17,8 @@ MODEL        ?=                         ## Model for one question, from the allo
 FROM         ?=                         ## First publication date for `make contracts` (yyyy-MM-dd; default: 7 days before TO)
 TO           ?=                         ## Last publication date for `make contracts` (yyyy-MM-dd; default: yesterday)
 CNPJ         ?=                         ## Only contracts of this agency (14-digit CNPJ) for `make contracts`
+DB_PORT      ?= 5433                    ## Host port of the pgvector database
+LAW_URL      ?= https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2021/lei/l14133.htm  ## Page `make law` downloads
 SERVICE      ?= app                     ## Compose service for `make logs`
 COMPOSE      ?= docker compose          ## Compose command
 
@@ -28,10 +30,18 @@ override MODEL        := $(strip $(MODEL))
 override FROM         := $(strip $(FROM))
 override TO           := $(strip $(TO))
 override CNPJ         := $(strip $(CNPJ))
+override DB_PORT      := $(strip $(DB_PORT))
+override LAW_URL      := $(strip $(LAW_URL))
 override SERVICE      := $(strip $(SERVICE))
 override COMPOSE      := $(strip $(COMPOSE))
 
 export OPENCODE_MODEL
+export DB_PORT
+# Optional; .env may set it.
+export OPENCODE_EMBEDDING_MODEL
+ifeq ($(strip $(OPENCODE_EMBEDDING_MODEL)),)
+unexport OPENCODE_EMBEDDING_MODEL
+endif
 # OPENCODE_API_KEY (and optionally OPENCODE_BASE_URL) come from .env or the environment.
 export OPENCODE_API_KEY
 export OPENCODE_BASE_URL
@@ -75,6 +85,7 @@ help: ## Show this help
 	@printf "  make start\n"
 	@printf "  make ask Q=\"What is a pregão eletrônico?\"\n"
 	@printf "  make contracts FROM=2026-11-01 TO=2026-11-07\n"
+	@printf "  make law && make ingest\n"
 	@printf "  make start OPENCODE_MODEL=kimi-k3\n"
 	@printf "  make ask-json Q=\"Explique o art. 75 da Lei 14.133\" MODEL=kimi-k3\n"
 	@printf "\nRun $(CYAN)make doctor$(RESET) to check prerequisites.\n"
@@ -93,7 +104,7 @@ start: env key ## Check the OpenCode key, build and start the app, wait until re
 	printf "\nThe app did not start in time. See: make logs\n" >&2; exit 1
 
 stop: ## Stop the stack
-	@$(COMPOSE) --profile worker down
+	@$(COMPOSE) --profile worker --profile ingest down
 
 restart: stop start ## Stop, rebuild and start again
 
@@ -103,10 +114,10 @@ status: ## Show the state of each container
 logs: ## Follow logs of one service (SERVICE=app)
 	@$(COMPOSE) logs -f $(SERVICE)
 
-clean: ## Stop the stack and delete the Maven build output
-	@$(COMPOSE) --profile worker down --volumes
+clean: ## Stop the stack, delete the vector database and the Maven build output
+	@$(COMPOSE) --profile worker --profile ingest down --volumes
 	@rm -rf target
-	@echo "Removed containers and target/. Downloaded contracts in data/ were kept."
+	@echo "Removed containers, the vector database and target/. Downloads in data/ were kept."
 
 ##@ Ask the assistant
 .PHONY: ask ask-json
@@ -131,6 +142,28 @@ contracts-local: ## Same as contracts, but runs with the Maven wrapper (requires
 	@PNCP_FROM="$(FROM)" PNCP_TO="$(TO)" PNCP_CNPJ_ORGAO="$(CNPJ)" PNCP_OUTPUT_DIR=./data/pncp \
 	  $(MVNW) -q spring-boot:run -Dspring-boot.run.profiles=worker
 
+##@ Ingestion
+.PHONY: law ingest ingest-local db
+law: ## Download the page of Brazilian Law 14.133/2021 into data/lei/l14133.htm
+	@mkdir -p data/lei
+	@if curl -fsSL --max-time 90 -A procurement-assistant -o data/lei/l14133.htm.tmp "$(LAW_URL)"; then \
+	  mv data/lei/l14133.htm.tmp data/lei/l14133.htm; echo "Saved data/lei/l14133.htm"; \
+	else \
+	  rm -f data/lei/l14133.htm.tmp; \
+	  printf "planalto.gov.br refused the download (it resets many non-browser connections).\nOpen %s\nin your browser, save the page (HTML only) as data/lei/l14133.htm and run make ingest.\n" "$(LAW_URL)" >&2; \
+	  exit 1; \
+	fi
+
+db: ## Start only the database (for make dev and make ingest-local)
+	@$(COMPOSE) up -d --wait postgres
+
+ingest: key ## Embed new or changed files in data/ into pgvector, in Docker
+	@mkdir -p data
+	@$(COMPOSE) --profile ingest run --rm --build ingest
+
+ingest-local: key db ## Same as ingest, but runs with the Maven wrapper (requires Java 25)
+	@DB_URL=jdbc:postgresql://localhost:$(DB_PORT)/procurement $(MVNW) -q spring-boot:run -Dspring-boot.run.profiles=ingest
+
 ##@ Development (Java 25 on your machine)
 .PHONY: key dev build test image doctor
 key: env ## Check that OPENCODE_API_KEY is set (in .env or the environment)
@@ -141,8 +174,8 @@ key: env ## Check that OPENCODE_API_KEY is set (in .env or the environment)
 	  printf "  3. Put the key in .env: OPENCODE_API_KEY=oc_sk_...\n" >&2; \
 	  exit 1; }
 
-dev: key ## Run the app on your machine with the Maven wrapper (fast restarts)
-	@$(MVNW) spring-boot:run
+dev: key db ## Run the app on your machine with the Maven wrapper (fast restarts)
+	@DB_URL=jdbc:postgresql://localhost:$(DB_PORT)/procurement $(MVNW) spring-boot:run
 
 build: ## Compile and package the app (skips tests)
 	@$(MVNW) -B -q package -DskipTests

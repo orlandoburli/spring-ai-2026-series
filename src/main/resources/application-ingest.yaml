@@ -1,0 +1,4 @@
+# The ingestion job is a batch job: no web server, exit when done.
+spring:
+  main:
+    web-application-type: none

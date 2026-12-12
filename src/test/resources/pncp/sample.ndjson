@@ -1,0 +1,3 @@
+{"numeroControlePNCP":"00000000000100-2-000001/2026","orgaoEntidade":{"cnpj":"00000000000100","razaoSocial":"Município de Exemplo","poderId":"E"},"unidadeOrgao":{"municipioNome":"Cuiabá","ufSigla":"MT"},"nomeRazaoSocialFornecedor":"Transportes Exemplo Ltda","objetoContrato":"Transporte escolar","valorGlobal":1234567.50,"dataAssinatura":"2026-11-03","anoContrato":2026}
+
+{"numeroControlePNCP":"00000000000100-2-000002/2026","orgaoEntidade":{"cnpj":"00000000000100","razaoSocial":"Município de Exemplo"},"unidadeOrgao":null,"objetoContrato":"","valorGlobal":null,"dataAssinatura":null}

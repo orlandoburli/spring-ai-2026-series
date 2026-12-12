@@ -3,6 +3,7 @@ package br.com.orlandoburli.procurement.chat;
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.prompt.ChatOptions;
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -14,10 +15,11 @@ import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Flux;
 
 /**
- * Part 2: the caller may pick a model, and {@code /answer} returns a validated record.
- * The model still answers from its training data only; grounding starts in part 3.
+ * Part 3: both endpoints answer from the documents in pgvector. The caller may pick a
+ * model, and {@code /answer} returns a validated record whose citations were retrieved.
  */
 @RestController
+@Profile("!worker")
 class ChatController {
 
     private final ChatClient chat;

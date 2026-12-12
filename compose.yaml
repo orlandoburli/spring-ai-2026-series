@@ -1,4 +1,5 @@
-# Runs the app and, on demand, the PNCP download worker.
+# Runs the app with PostgreSQL/pgvector and, on demand, the PNCP download worker and
+# the ingestion job.
 # Use the Makefile: `make start` checks that OPENCODE_API_KEY is set, then builds and
 # starts the app. The model runs at OpenCode, so no GPU or model download is needed.
 
@@ -11,6 +12,11 @@ services:
       OPENCODE_API_KEY: ${OPENCODE_API_KEY:?Set OPENCODE_API_KEY in .env (https://opencode.ai/console)}
       OPENCODE_MODEL: ${OPENCODE_MODEL:-deepseek-v4.1-flash}
       OPENCODE_BASE_URL: ${OPENCODE_BASE_URL:-https://opencode.ai/inference/openai/v1}
+      OPENCODE_EMBEDDING_MODEL: ${OPENCODE_EMBEDDING_MODEL:-bge-m3}
+      DB_URL: jdbc:postgresql://postgres:5432/procurement
+    depends_on:
+      postgres:
+        condition: service_healthy
     extra_hosts:
       - "host.docker.internal:host-gateway"   # lets OPENCODE_BASE_URL point at a local server on Linux
     healthcheck:
@@ -18,6 +24,43 @@ services:
       interval: 5s
       timeout: 3s
       retries: 30
+
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: procurement
+      POSTGRES_USER: procurement
+      POSTGRES_PASSWORD: procurement   # local development only
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U procurement -d procurement"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  # One-shot job: embeds the downloaded contracts and the law into pgvector.
+  # Not started by "docker compose up"; run it with: make ingest
+  ingest:
+    build: .
+    profiles: ["ingest"]
+    environment:
+      SPRING_PROFILES_ACTIVE: ingest
+      OPENCODE_API_KEY: ${OPENCODE_API_KEY:-}
+      OPENCODE_BASE_URL: ${OPENCODE_BASE_URL:-https://opencode.ai/inference/openai/v1}
+      OPENCODE_EMBEDDING_MODEL: ${OPENCODE_EMBEDDING_MODEL:-bge-m3}
+      DB_URL: jdbc:postgresql://postgres:5432/procurement
+      INGEST_DATA_DIR: /data
+    volumes:
+      - ./data:/data:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: "no"
 
   # One-shot job: downloads PNCP contracts into ./data/pncp/contratos.
   # Not started by "docker compose up"; run it with: make contracts
@@ -34,3 +77,6 @@ services:
     volumes:
       - ./data:/data
     restart: "no"
+
+volumes:
+  pgdata:
