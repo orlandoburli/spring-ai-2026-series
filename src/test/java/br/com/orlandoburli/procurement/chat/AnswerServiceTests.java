@@ -35,7 +35,7 @@ import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.session.DefaultSessionService;
 import org.springframework.ai.session.InMemorySessionRepository;
 import org.springframework.ai.session.SessionService;
-import org.springframework.ai.session.advisor.SessionAdvisors;
+import org.springframework.ai.session.advisor.SessionTurnAdvisor;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -68,7 +68,8 @@ class AnswerServiceTests {
     private static final SessionService SESSIONS = DefaultSessionService.builder()
         .sessionRepository(InMemorySessionRepository.builder().build())
         .build();
-    private static final ConversationMemory MEMORY = new ConversationMemory(SessionAdvisors.builder(SESSIONS).build());
+    private static final ConversationMemory MEMORY = new ConversationMemory(SESSIONS,
+            SessionTurnAdvisor.builder(SESSIONS).build());
     private static final SessionLock LOCKS = new SessionLock();
 
     @AfterAll
@@ -186,7 +187,7 @@ class AnswerServiceTests {
     }
 
     private static AnswerService service(ChatClient chat) {
-        return new AnswerService(chat, VALIDATOR, SESSIONS, MEMORY, LOCKS);
+        return new AnswerService(chat, VALIDATOR, MEMORY, LOCKS);
     }
 
     /** A ChatClient with the RAG advisor over a retriever that always finds art. 75. */

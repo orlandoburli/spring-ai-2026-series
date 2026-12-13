@@ -8,15 +8,12 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.ResponseEntity;
 import org.springframework.ai.chat.client.advisor.StructuredOutputValidationAdvisor;
-import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
-import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.rag.advisor.RetrievalAugmentationAdvisor;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.document.Document;
-import org.springframework.ai.session.SessionService;
 import org.springframework.ai.session.advisor.SessionAdvisors;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
@@ -40,7 +37,6 @@ class AnswerService {
 
     private final ChatClient chat;
     private final Validator validator;
-    private final SessionService sessions;
     private final ConversationMemory memory;
     private final SessionLock locks;
 
@@ -51,21 +47,17 @@ class AnswerService {
         .maxRepeatAttempts(1)
         .build();
 
-    AnswerService(ChatClient chat, Validator validator, SessionService sessions, ConversationMemory memory,
-            SessionLock locks) {
+    AnswerService(ChatClient chat, Validator validator, ConversationMemory memory, SessionLock locks) {
         this.chat = chat;
         this.validator = validator;
-        this.sessions = sessions;
         this.memory = memory;
         this.locks = locks;
     }
 
     Answer answer(String question, String model, String sessionId) {
         try (SessionLock.Lease lease = locks.acquire(sessionId)) {
-            // Read here, not by the memory advisor, which would store every attempt.
-            Answer answer = validAnswer(question, sessions.getActiveMessages(sessionId), model, sessionId);
-            sessions.appendMessage(sessionId, new UserMessage(question));
-            sessions.appendMessage(sessionId, new AssistantMessage(answer.text()));
+            Answer answer = validAnswer(question, memory.history(sessionId), model, sessionId);
+            memory.store(sessionId, question, answer.text());
             return answer;
         }
     }

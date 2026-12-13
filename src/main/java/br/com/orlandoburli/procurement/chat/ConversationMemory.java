@@ -2,17 +2,28 @@ package br.com.orlandoburli.procurement.chat;
 
 import java.util.List;
 
-import org.springframework.ai.chat.client.advisor.api.Advisor;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.session.SessionService;
 import org.springframework.ai.session.advisor.SessionTurnAdvisor;
 
 /**
- * The session advisors. {@code /chat} uses all of them, so the history is added to the
- * prompt and both sides of the turn are stored. {@code /answer} uses only {@link #turns()},
- * which creates and compacts the session but stores no message.
+ * What both endpoints do with a session: read its history, run the call inside
+ * {@link #turns()}, which creates and compacts the session, and store the turn once there
+ * is a reply.
+ *
+ * <p>Spring AI's {@code SessionMemoryAdvisor} is not used: it stores the question before
+ * the model is called, and a call that fails would leave it in the log without a reply.
  */
-record ConversationMemory(List<Advisor> all) {
+record ConversationMemory(SessionService sessions, SessionTurnAdvisor turns) {
 
-    Advisor turns() {
-        return all.stream().filter(SessionTurnAdvisor.class::isInstance).findFirst().orElseThrow();
+    List<Message> history(String sessionId) {
+        return sessions.getActiveMessages(sessionId);
+    }
+
+    void store(String sessionId, String question, String reply) {
+        sessions.appendMessage(sessionId, new UserMessage(question));
+        sessions.appendMessage(sessionId, new AssistantMessage(reply));
     }
 }

@@ -33,7 +33,8 @@ import org.springframework.ai.rag.advisor.RetrievalAugmentationAdvisor;
 import org.springframework.ai.session.DefaultSessionService;
 import org.springframework.ai.session.InMemorySessionRepository;
 import org.springframework.ai.session.SessionService;
-import org.springframework.ai.session.advisor.SessionAdvisors;
+import org.springframework.ai.session.advisor.SessionTurnAdvisor;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -55,7 +56,8 @@ class AnswerServiceSessionTests {
     private final SessionService sessions = DefaultSessionService.builder()
         .sessionRepository(InMemorySessionRepository.builder().build())
         .build();
-    private final ConversationMemory memory = new ConversationMemory(SessionAdvisors.builder(sessions).build());
+    private final ConversationMemory memory = new ConversationMemory(sessions,
+            SessionTurnAdvisor.builder(sessions).build());
     private final SessionLock locks = new SessionLock();
 
     @AfterAll
@@ -135,15 +137,42 @@ class AnswerServiceSessionTests {
         assertThat(locks.size()).isZero();
     }
 
+    @Test
+    void chatStoresNothingWhenTheStreamFails() {
+        ChatController controller = controller(new BrokenStreamModel(Flux.error(new IllegalStateException("cut"))));
+
+        assertThatThrownBy(() -> chat(controller, "s3").blockLast()).hasRootCauseMessage("cut");
+
+        assertThat(sessions.getActiveMessages("s3")).isEmpty();
+        assertThat(locks.size()).isZero();
+    }
+
+    @Test
+    void chatStoresNothingWhenTheClientStopsReading() {
+        ChatController controller = controller(new BrokenStreamModel(Flux.never()));
+
+        assertThat(chat(controller, "s4").blockFirst()).isEqualTo("Pela");
+
+        assertThat(sessions.getActiveMessages("s4")).isEmpty();
+        assertThat(locks.size()).isZero();
+    }
+
+    private static Flux<String> chat(ChatController controller, String session) {
+        return controller.chat("pergunta", null, session, new MockHttpServletResponse());
+    }
+
+    private ChatController controller(ChatModel model) {
+        ChatClient chat = client(model);
+        AnswerService answers = new AnswerService(chat, VALIDATION.getValidator(), memory, locks);
+        return new ChatController(chat, answers, new ModelProperties("m", Set.of()), memory, locks);
+    }
+
     private AnswerService service(ChatModel model) {
-        return new AnswerService(client(model), VALIDATION.getValidator(), sessions, memory, locks);
+        return new AnswerService(client(model), VALIDATION.getValidator(), memory, locks);
     }
 
     private MockMvc mvc(ChatModel model) {
-        ModelProperties models = new ModelProperties("m", Set.of());
-        ChatClient chat = client(model);
-        AnswerService answers = new AnswerService(chat, VALIDATION.getValidator(), sessions, memory, locks);
-        return MockMvcBuilders.standaloneSetup(new ChatController(chat, answers, models, memory, locks)).build();
+        return MockMvcBuilders.standaloneSetup(controller(model)).build();
     }
 
     private static ChatClient client(ChatModel model) {
@@ -154,6 +183,26 @@ class AnswerServiceSessionTests {
         return ChatClient.builder(model)
             .defaultAdvisors(RetrievalAugmentationAdvisor.builder().documentRetriever(query -> List.of(art75)).build())
             .build();
+    }
+
+    /** Streams the first words of an answer and then whatever comes next. */
+    private record BrokenStreamModel(Flux<ChatResponse> rest) implements ChatModel {
+
+        @Override
+        public ChatResponse call(Prompt prompt) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public Flux<ChatResponse> stream(Prompt prompt) {
+            return Flux.just(new ChatResponse(List.of(new Generation(new AssistantMessage("Pela")))))
+                .concatWith(rest);
+        }
+
+        @Override
+        public ChatOptions getOptions() {
+            return OpenAiChatOptions.builder().model("stub").build();
+        }
     }
 
     private static final class StubChatModel implements ChatModel {

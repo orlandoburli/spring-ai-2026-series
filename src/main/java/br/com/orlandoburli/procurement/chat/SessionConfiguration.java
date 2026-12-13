@@ -2,7 +2,7 @@ package br.com.orlandoburli.procurement.chat;
 
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.session.SessionService;
-import org.springframework.ai.session.advisor.SessionAdvisors;
+import org.springframework.ai.session.advisor.SessionTurnAdvisor;
 import org.springframework.ai.session.compaction.ChatModelSummarizer;
 import org.springframework.ai.session.compaction.TurnCountTrigger;
 import org.springframework.ai.session.compaction.WindowCompactionStrategy;
@@ -21,12 +21,12 @@ class SessionConfiguration {
         ChatModelSummarizer summarizer = ChatModelSummarizer.builder(model)
             .chatOptions(model.getOptions().mutate().temperature(0.0).build())
             .build();
-        return new ConversationMemory(SessionAdvisors.builder(sessions)
-            .compaction(new TurnCountTrigger(properties.compactAfterTurns()),
-                    WindowCompactionStrategy.builder()
-                        .lastTurns(properties.keepTurns())
-                        .summarizer(summarizer)
-                        .build())
+        return new ConversationMemory(sessions, SessionTurnAdvisor.builder(sessions)
+            .compactionTrigger(new TurnCountTrigger(properties.compactAfterTurns()))
+            .compactionStrategy(WindowCompactionStrategy.builder()
+                .lastTurns(properties.keepTurns())
+                .summarizer(summarizer)
+                .build())
             .asyncCompaction(true)
             .build());
     }

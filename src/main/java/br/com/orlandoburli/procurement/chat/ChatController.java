@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 /**
  * Both endpoints answer from the documents in pgvector. The caller may pick a
@@ -50,15 +52,31 @@ class ChatController {
             HttpServletResponse response) {
         String resolved = models.resolve(model);
         String sessionId = sessionId(session, response);
-        Flux<String> reply = chat.prompt()
-            .user(q)
-            .options(ChatOptions.builder().model(resolved))
-            .advisors(memory.all())
-            .advisors(SessionAdvisors.session(sessionId))
-            .stream()
-            .content();
         // Held from the first read of the history until the stream ends, fails or is cancelled.
-        return Flux.using(() -> locks.acquire(sessionId), lease -> reply, SessionLock.Lease::close);
+        return Flux.using(() -> locks.acquire(sessionId), lease -> reply(q, resolved, sessionId),
+                SessionLock.Lease::close);
+    }
+
+    /** Stores the turn when the stream completes, so a failed or cancelled one leaves nothing. */
+    private Flux<String> reply(String question, String model, String sessionId) {
+        return Flux.defer(() -> {
+            var text = new StringBuilder();
+            Mono<String> store = Mono.<String>fromRunnable(() -> {
+                if (!text.toString().isBlank()) {
+                    memory.store(sessionId, question, text.toString());
+                }
+            }).subscribeOn(Schedulers.boundedElastic());
+            return chat.prompt()
+                .messages(memory.history(sessionId))
+                .user(question)
+                .options(ChatOptions.builder().model(model))
+                .advisors(memory.turns())
+                .advisors(SessionAdvisors.session(sessionId))
+                .stream()
+                .content()
+                .doOnNext(text::append)
+                .concatWith(store);
+        });
     }
 
     /** Returns the whole answer as a record, after both layers of validation. */
