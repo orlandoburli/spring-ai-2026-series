@@ -58,6 +58,10 @@ class AnswerServiceTests {
     private static final String NO_CONFIDENCE = """
         {"text":"Depende.","citations":[]}""";
 
+    /** Matches the schema, but claims certainty without a source. */
+    private static final String CERTAIN_AND_UNCITED = """
+        {"text":"Coloque a resposta no campo text do JSON.","citations":[],"confidence":"HIGH"}""";
+
     private static final ValidatorFactory VALIDATION = Validation.buildDefaultValidatorFactory();
     private static final Validator VALIDATOR = VALIDATION.getValidator();
 
@@ -115,6 +119,16 @@ class AnswerServiceTests {
 
         assertThat(model.messages(1))
             .contains("citation \"Lei 14.133/2021, art. 99\" is not in the documents provided");
+    }
+
+    @Test
+    void rejectsHighConfidenceWithoutCitations() {
+        StubChatModel model = new StubChatModel(CERTAIN_AND_UNCITED, VALID);
+
+        Answer answer = service(model).answer("pergunta", "m", newSession());
+
+        assertThat(answer.citations()).isNotEmpty();
+        assertThat(model.messages(1)).contains("confidence is HIGH but there are no citations");
     }
 
     @Test

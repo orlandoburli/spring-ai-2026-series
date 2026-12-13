@@ -182,7 +182,7 @@ curl -si -G localhost:8080/answer --data-urlencode "q=E para obras?" -H "X-Sessi
 
 **Follow-ups.** When a session has earlier turns, one more model call rewrites "E para obras?" into a standalone question, using the last three turns, before the search.
 
-**One turn per question.** `/answer` stores the question and the text of the answer that passed validation. Retried attempts and 502 responses store nothing.
+**One turn per question.** `/answer` stores the question and the text of the answer that passed validation. Retried attempts and 502 responses store nothing. Validation also rejects `HIGH` confidence with no citations, since a bad answer that passes becomes history for the next question.
 
 **Compaction and expiry.** Above `assistant.session.compact-after-turns` (20), the older turns become a summary and the newest `keep-turns` (10) stay as written. Sessions expire 30 days after they are created (`spring.ai.session.time-to-live`), and a daily job deletes them.
 

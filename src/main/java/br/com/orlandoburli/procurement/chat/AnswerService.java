@@ -84,7 +84,7 @@ class AnswerService {
                 else {
                     problems = violations(answer);
                     if (problems.isEmpty()) {
-                        problems = unknownCitations(answer, reply.response());
+                        problems = citationProblems(answer, reply.response());
                     }
                     if (problems.isEmpty()) {
                         return answer;
@@ -117,8 +117,15 @@ class AnswerService {
             .responseEntity(Answer.class, spec -> spec.useProviderStructuredOutput());
     }
 
-    /** A citation of something the app did not retrieve is a broken rule like any other. */
-    private List<String> unknownCitations(Answer answer, @Nullable ChatResponse response) {
+    /**
+     * A citation of something the app did not retrieve is a broken rule like any other, and
+     * so is high confidence with no source at all.
+     */
+    private List<String> citationProblems(Answer answer, @Nullable ChatResponse response) {
+        if (answer.confidence() == Confidence.HIGH && answer.citations().isEmpty()) {
+            return List.of("confidence is HIGH but there are no citations: cite the documents used, "
+                    + "or set confidence to LOW if the documents do not answer the question");
+        }
         List<Document> retrieved = response == null ? null
             : response.getMetadata().get(RetrievalAugmentationAdvisor.DOCUMENT_CONTEXT);
         RetrievedSources sources = RetrievedSources.of(retrieved == null ? List.of() : retrieved);
