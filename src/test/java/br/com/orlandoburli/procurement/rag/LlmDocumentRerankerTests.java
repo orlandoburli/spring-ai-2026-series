@@ -38,6 +38,28 @@ class LlmDocumentRerankerTests {
     }
 
     @Test
+    void keepsADocumentNamedByItsKeyWhenOthersScoreHigher() {
+        var reranker = reranker("""
+            {"scores":[{"index":1,"relevance":0},{"index":2,"relevance":3},{"index":3,"relevance":3}]}""");
+        var candidates = List.of(doc("exact", HybridDocumentRetriever.EXACT), doc("b", 0.02), doc("c", 0.01));
+
+        assertThat(reranker.process(new Query("q"), candidates))
+            .extracting(Document::getId).containsExactly("exact", "b");
+    }
+
+    @Test
+    void keepsEveryDocumentNamedByItsKeyEvenPastTheLimit() {
+        var candidates = List.of(doc("x", HybridDocumentRetriever.EXACT), doc("y", HybridDocumentRetriever.EXACT),
+                doc("z", HybridDocumentRetriever.EXACT), doc("b", 0.02));
+        var scored = reranker("""
+            {"scores":[{"index":4,"relevance":3}]}""");
+
+        assertThat(scored.process(new Query("q"), candidates)).extracting(Document::getId).containsExactly("x", "y", "z");
+        assertThat(reranker("not json").process(new Query("q"), candidates))
+            .extracting(Document::getId).containsExactly("x", "y", "z");
+    }
+
+    @Test
     void keepsTheRetrievalOrderWhenTheReplyIsNotUsable() {
         assertThat(reranker("not json").process(new Query("q"), documents))
             .extracting(Document::getId).containsExactly("a", "b");

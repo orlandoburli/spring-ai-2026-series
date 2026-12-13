@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import org.apache.commons.logging.Log;
@@ -47,24 +48,24 @@ class LlmDocumentReranker implements DocumentPostProcessor {
             return documents;
         }
         Map<Integer, Integer> relevance = score(query.text(), documents);
-        if (relevance.isEmpty()) {
-            return documents.stream().limit(topK).toList();
+        // What the question names by its key stays, however it was scored, and even past the limit.
+        List<Document> named = documents.stream().filter(LlmDocumentReranker::isExact).toList();
+        IntStream others = IntStream.range(0, documents.size()).filter(i -> !isExact(documents.get(i)));
+        if (!relevance.isEmpty()) {
+            // The sort is stable, so equal scores keep the order of retrieval.
+            others = others.filter(i -> relevance.getOrDefault(i + 1, 0) > 0)
+                .boxed()
+                .sorted(Comparator.comparingInt((Integer i) -> relevance.getOrDefault(i + 1, 0)).reversed())
+                .mapToInt(Integer::intValue);
         }
-        // The sort is stable, so equal scores keep the order of retrieval.
-        return IntStream.range(0, documents.size())
-            .boxed()
-            .filter(i -> relevance(relevance, documents, i) > 0)
-            .sorted(Comparator.comparingInt((Integer i) -> relevance(relevance, documents, i)).reversed())
-            .limit(topK)
-            .map(documents::get)
+        return Stream.concat(named.stream(), others.mapToObj(documents::get))
+            .limit(Math.max(topK, named.size()))
             .toList();
     }
 
-    /** A document the question names by its key is never dropped. */
-    private static int relevance(Map<Integer, Integer> relevance, List<Document> documents, int index) {
-        int score = relevance.getOrDefault(index + 1, 0);
-        Double retrieved = documents.get(index).getScore();
-        return retrieved != null && retrieved >= HybridDocumentRetriever.EXACT ? Math.max(score, 2) : score;
+    private static boolean isExact(Document document) {
+        Double retrieved = document.getScore();
+        return retrieved != null && retrieved >= HybridDocumentRetriever.EXACT;
     }
 
     private Map<Integer, Integer> score(String question, List<Document> documents) {
