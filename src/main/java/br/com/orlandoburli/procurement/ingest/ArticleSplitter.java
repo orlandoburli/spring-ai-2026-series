@@ -10,12 +10,14 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.springframework.ai.document.Document;
-import org.springframework.ai.document.DocumentTransformer;
 import org.springframework.stereotype.Component;
 
-/** One document per article, with its paragraphs and items. The preamble is dropped. */
+/**
+ * One document per article, with its paragraphs and items, headed by the norm's title so that
+ * art. 5 of the law and art. 5 of a decree stay apart. The preamble is dropped.
+ */
 @Component
-class ArticleSplitter implements DocumentTransformer {
+class ArticleSplitter {
 
     // "Art. 1º ", "Art. 10. ", "Art. 44-A. "
     private static final Pattern ARTICLE = Pattern.compile("(?m)^\\s*Art\\.\\s*(\\d+)(-[A-Z])?(?:º|°|\\.)");
@@ -25,36 +27,59 @@ class ArticleSplitter implements DocumentTransformer {
 
     private static final int MAX_GAP = 10;
 
+    // "Art. 38. Os", for a heading the page does not start on a new line.
+    private static final String INLINE_ARTICLE = "Art\\.\\s*%d(?:º|°|\\.)\\s+(?=\\p{Lu})";
+
     private record Heading(int start, int number, String suffix) {
     }
 
-    @Override
-    public List<Document> apply(List<Document> documents) {
+    List<Document> split(Document page, NormsProperties.Norm norm) {
+        String text = page.getText() == null ? "" : page.getText();
+        Matcher signature = SIGNATURE.matcher(text);
+        if (signature.find()) {
+            text = text.substring(0, signature.start());
+        }
+        List<Heading> headings = fillGaps(text, headings(text));
         List<Document> articles = new ArrayList<>();
-        for (Document law : documents) {
-            String text = law.getText() == null ? "" : law.getText();
-            Matcher signature = SIGNATURE.matcher(text);
-            if (signature.find()) {
-                text = text.substring(0, signature.start());
+        for (int i = 0; i < headings.size(); i++) {
+            Heading heading = headings.get(i);
+            var range = norm.articles();
+            if (range != null && !range.contains(heading.number())) {
+                continue;
             }
-            List<Heading> headings = headings(text);
-            for (int i = 0; i < headings.size(); i++) {
-                Heading heading = headings.get(i);
-                int end = i + 1 < headings.size() ? headings.get(i + 1).start() : text.length();
-                Map<String, Object> metadata = new LinkedHashMap<>();
-                metadata.put("source", "lei-14133");
-                metadata.put("artigo", heading.number());
-                if (!heading.suffix().isEmpty()) {
-                    metadata.put("sufixo", heading.suffix().substring(1));
-                }
-                articles.add(Document.builder()
-                    .id(stableId("lei-14133", "art-" + heading.number() + heading.suffix()))
-                    .text(text.substring(heading.start(), end).strip())
-                    .metadata(metadata)
-                    .build());
+            int end = i + 1 < headings.size() ? headings.get(i + 1).start() : text.length();
+            Map<String, Object> metadata = new LinkedHashMap<>(page.getMetadata());
+            metadata.put("artigo", heading.number());
+            if (!heading.suffix().isEmpty()) {
+                metadata.put("sufixo", heading.suffix().substring(1));
             }
+            articles.add(Document.builder()
+                .id(stableId(norm.id(), "art-" + heading.number() + heading.suffix()))
+                .text(norm.title() + "\n" + text.substring(heading.start(), end).strip())
+                .metadata(metadata)
+                .build());
         }
         return articles;
+    }
+
+    /** A number missing from the sequence is searched for inside the article before the hole. */
+    private static List<Heading> fillGaps(String text, List<Heading> headings) {
+        List<Heading> filled = new ArrayList<>();
+        for (Heading heading : headings) {
+            if (!filled.isEmpty()) {
+                Heading previous = filled.getLast();
+                int from = previous.start() + 1;
+                for (int missing = previous.number() + 1; missing < heading.number(); missing++) {
+                    Matcher m = Pattern.compile(INLINE_ARTICLE.formatted(missing)).matcher(text);
+                    if (m.region(from, heading.start()).find()) {
+                        filled.add(new Heading(m.start(), missing, ""));
+                        from = m.start() + 1;
+                    }
+                }
+            }
+            filled.add(heading);
+        }
+        return filled;
     }
 
     /**

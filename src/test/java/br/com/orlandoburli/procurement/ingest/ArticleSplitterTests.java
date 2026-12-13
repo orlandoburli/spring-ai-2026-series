@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.document.Document;
 
@@ -13,8 +14,34 @@ import org.springframework.ai.document.Document;
 class ArticleSplitterTests {
 
     private static List<Document> split() throws IOException {
-        Document law = new LawReader().read(Path.of("src/test/resources/lei/sample.htm"));
-        return new ArticleSplitter().apply(List.of(law));
+        return split(norm(null));
+    }
+
+    private static List<Document> split(NormsProperties.Norm norm) throws IOException {
+        Document page = new LawReader().read(Path.of("src/test/resources/lei/sample.htm"), norm);
+        return new ArticleSplitter().split(page, norm);
+    }
+
+    private static NormsProperties.Norm norm(NormsProperties.@Nullable Range articles) {
+        return new NormsProperties.Norm("lei-14133", "Lei 14.133/2021", NormType.LEI, "sample.htm", "-", articles, false);
+    }
+
+    @Test
+    void keepsOnlyTheArticlesInTheRangeWithTheirSuffixes() throws IOException {
+        assertThat(split(norm(new NormsProperties.Range(2, 3))))
+            .extracting(d -> d.getMetadata().get("artigo") + "" + d.getMetadata().getOrDefault("sufixo", ""))
+            .containsExactly("2", "2A", "3");
+    }
+
+    @Test
+    void findsAHeadingThePageDoesNotStartOnANewLine() {
+        Document page = Document.builder()
+            .text("Art. 1º Um.\nRegra de transição Art. 2º Os processos, conforme o art. 1º.\nArt. 3º Três.")
+            .build();
+
+        assertThat(new ArticleSplitter().split(page, norm(null)))
+            .extracting(d -> d.getMetadata().get("artigo"))
+            .containsExactly(1, 2, 3);
     }
 
     @Test
@@ -35,7 +62,7 @@ class ArticleSplitterTests {
         List<Document> articles = split();
 
         assertThat(articles.get(0).getText())
-            .isEqualTo("Art. 1º Esta Lei estabelece normas gerais de licitação.");
+            .isEqualTo("Lei 14.133/2021\nArt. 1º Esta Lei estabelece normas gerais de licitação.");
         assertThat(articles.get(1).getText()).contains("I - alienação de bens;");
         assertThat(articles.get(3).getText()).contains("Art. 337-E.", "Artigo de outra lei");
     }

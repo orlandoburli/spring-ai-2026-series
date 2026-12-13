@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Flux;
 
 /**
- * Part 3: both endpoints answer from the documents in pgvector. The caller may pick a
+ * Both endpoints answer from the documents in pgvector. The caller may pick a
  * model, and {@code /answer} returns a validated record whose citations were retrieved.
  */
 @RestController

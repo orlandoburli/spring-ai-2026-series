@@ -11,7 +11,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
  */
 @SpringBootTest(properties = {
     "spring.ai.openai.api-key=test",
-    "spring.ai.vectorstore.type=none"
+    "spring.ai.vectorstore.type=none",
+    "procurement.retrieval.full-text-schema=false"
 })
 class ProcurementAssistantApplicationTests {
 

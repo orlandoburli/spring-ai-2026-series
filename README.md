@@ -1,6 +1,6 @@
 # Spring AI in 2026: a production RAG assistant, step by step
 
-Companion code for a 10-part Medium series by [Orlando Burli Junior](https://www.linkedin.com/in/orlando-burli-junior/). The series builds one application, a chat assistant for Brazilian public procurement, with Spring Boot 4.2 and Spring AI 2.1. Its sources are contracts from PNCP (Portal Nacional de Contratações Públicas) and the text of Brazilian Law 14.133/2021.
+Companion code for a 10-part Medium series by [Orlando Burli Junior](https://www.linkedin.com/in/orlando-burli-junior/). The series builds one application, a chat assistant for Brazilian public procurement, with Spring Boot 4.2 and Spring AI 2.1. Its sources are contracts from PNCP (Portal Nacional de Contratações Públicas), Brazilian Law 14.133/2021 and the norms around it.
 
 Each article has a git tag. Check out a tag to get the code as it stood at the end of that part:
 
@@ -13,7 +13,7 @@ git checkout part-03
 | 1 | [Spring AI in 2026, Part 1: What Changed and Why Java Teams Should Care](https://blog.orlandoburli.com.br/spring-ai-in-2026-what-changed-and-why-java-teams-should-care-5a40d0a3fa47) | `part-01` |
 | 2 | [Spring AI in 2026, Part 2: Foundations on Boot 4](https://blog.orlandoburli.com.br/foundations-on-boot-4-one-chatclient-many-models-validated-output-0a07def86274) | `part-02` |
 | 3 | [Spring AI in 2026, Part 3: Ingestion into pgvector](https://blog.orlandoburli.com.br/spring-ai-in-2026-part-3-ingestion-into-pgvector-a66dd979b8af) | `part-03` |
-| 4 | Modular RAG: query rewriting, multi-query, reranking | `part-04` |
+| 4 | Modular RAG: query rewriting, multi-query, reranking (coming soon) | `part-04` |
 | 5 | Memory with the Session API | `part-05` |
 | 6 | Tools and the agentic loop | `part-06` |
 | 7 | Guardrails: prompt injection, off-topic questions and personal data | `part-07` |
@@ -43,10 +43,11 @@ You need Docker with Compose v2, `make`, `curl` and an OpenCode API key. Java an
 make doctor                                   # check prerequisites and the key
 make start                                    # creates .env on first run; put OPENCODE_API_KEY there
 make contracts FROM=2026-11-02 TO=2026-11-02  # download one day of PNCP contracts
-make law                                      # download Brazilian Law 14.133/2021
-make ingest                                   # embed both into pgvector
+make law                                      # download Brazilian Law 14.133/2021 and the other norms
+make ingest                                   # embed all of it into pgvector
 make ask Q="What is a pregão eletrônico?"     # stream an answer
 make ask-json Q="Which law governs public procurement in Brazil?"
+make compare                                  # measure retrieval (needs Java 25, see part 4)
 make stop                                     # stop the app
 make clean                                    # also delete target/
 ```
@@ -127,23 +128,40 @@ With another provider, check that it accepts an optional field in a JSON schema.
 
 ## Part 3: ingestion into pgvector
 
-**Two sources.** Each line of the PNCP files becomes one document. The law becomes one document per article (194 articles, plus 44-A and 184-A), without revoked wording.
+**Two kinds of source.** Each line of the PNCP files becomes one document. A norm becomes one document per article (Brazilian Law 14.133/2021 has 194, plus 44-A and 184-A), without revoked wording.
 
 ```bash
-make law        # data/lei/l14133.htm
+make law        # data/normas/
 make ingest     # prints how many documents each file produced
 make ingest     # again: every file is skipped
 ```
 
-`make law` downloads the updated text published by Brazil's Chamber of Deputies (planalto.gov.br, the other official source, resets many connections that do not come from a browser). If it fails, open the page it prints, save it (HTML only) as `data/lei/l14133.htm` and run `make ingest`.
+`make law` downloads the pages published by Brazil's Chamber of Deputies (planalto.gov.br, the other official source, resets many connections that do not come from a browser). If a download fails, open the address it prints, save the file under the name it gives and run `make ingest`.
 
 **Running it again.** Ids come from the contract or article number, so a changed file replaces its rows. The `ingested_file` table records each file's SHA-256, and unchanged files are not embedded again. Deleting a row forces that file through.
 
 **Time and cost.** One day of contracts in all of Brazil is around 8,000 documents and takes about 5 minutes to embed; a week (32,651 contracts in our test) took about 20. Start with one day.
 
-**Grounded answers.** `QuestionAnswerAdvisor` adds the six closest documents to each question. `/answer` rejects a citation of anything that was not retrieved, in the same retry round as the other business rules.
+**Grounded answers.** `/answer` rejects a citation of anything that was not retrieved, in the same retry round as the other business rules.
 
-The retrieval is still naive: one search with your own words. Part 4 improves it.
+## Part 4: modular RAG
+
+**More norms, one list.** `procurement.norms` in `application.yaml` names each norm, its file, its address and, when only part of it matters, the articles to keep:
+
+| Norm | What is ingested |
+| --- | --- |
+| Brazilian Law 14.133/2021 | every article |
+| Complementary Law 123/2006 | articles 42 to 49, the preference for micro and small companies |
+| Decree 11.462/2023 | every article (price registration) |
+| Decree 12.807/2025 | one document per row of its annex, the amounts of the law updated for 2026 |
+
+Coming from part 3, run `make law && make ingest`. The old law rows are replaced, and contracts already stored gain the signature day number without being embedded again.
+
+**The pipeline.** `RetrievalAugmentationAdvisor` replaces `QuestionAnswerAdvisor`: rewrite the question, read filters from it (state, value, signature date, norm), expand it into more queries, search by vector and by full text, fuse the two by rank, fetch exact references by key, rerank with one model call, and attach the updated amounts to the articles that have them. The settings are under `procurement.retrieval`.
+
+**Cost.** One question now makes four model calls before the answer, plus one embedding per query, so it is slower and costs more than in part 3.
+
+**Measuring it.** `make compare` runs the 20 questions of `src/test/resources/retrieval-questions.yaml` with the modules turned on one at a time. It needs Java 25, the API key and the database, and it makes paid calls. The contract questions expect contracts published from 2 to 6 November 2026.
 
 ## Project layout
 
@@ -155,6 +173,7 @@ The retrieval is still naive: one search with your own words. Part 4 improves it
 ├── Makefile                  # every command; run `make` for help
 ├── src/main/java/.../chat    # chat endpoints
 ├── src/main/java/.../ingest  # ingestion job
+├── src/main/java/.../rag     # the retrieval pipeline
 ├── src/main/java/.../pncp    # PNCP contracts download worker
 ├── src/main/resources/       # application.yaml
 └── .github/workflows/        # CI: build, test, Docker image

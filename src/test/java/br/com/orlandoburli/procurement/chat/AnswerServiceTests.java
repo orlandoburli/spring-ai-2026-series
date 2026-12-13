@@ -2,9 +2,6 @@ package br.com.orlandoburli.procurement.chat;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -14,6 +11,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -23,6 +21,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
@@ -30,9 +29,8 @@ import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.converter.BeanOutputConverter;
 import org.springframework.ai.document.Document;
+import org.springframework.ai.rag.advisor.RetrievalAugmentationAdvisor;
 import org.springframework.ai.openai.OpenAiChatOptions;
-import org.springframework.ai.vectorstore.SearchRequest;
-import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -44,7 +42,7 @@ class AnswerServiceTests {
 
     private static final String VALID = """
         {"text":"A licitação é dispensável nos casos do art. 75.",
-         "citations":[{"document":"Brazilian Law 14.133/2021","reference":"art. 75"}],
+         "citations":[{"document":"Lei 14.133/2021","reference":"art. 75"}],
          "confidence":"HIGH"}""";
 
     /** Matches the schema, but breaks a business rule: the text is blank. */
@@ -69,7 +67,7 @@ class AnswerServiceTests {
 
         Answer answer = service(model).answer("Quando é dispensável?", "kimi-k3");
 
-        assertThat(answer.citations()).containsExactly(new Citation("Brazilian Law 14.133/2021", "art. 75"));
+        assertThat(answer.citations()).containsExactly(new Citation("Lei 14.133/2021", "art. 75"));
         assertThat(answer.confidence()).isEqualTo(Confidence.HIGH);
         assertThat(model.prompts).singleElement().satisfies(prompt -> {
             OpenAiChatOptions options = (OpenAiChatOptions) prompt.getOptions();
@@ -93,8 +91,9 @@ class AnswerServiceTests {
 
         service(model).answer("pergunta", "m");
 
-        assertThat(model.userText(1)).startsWith("pergunta")
-            .contains("Your previous answer broke these rules: text must not be blank");
+        // The rules go in their own message: the search must run on the question alone.
+        assertThat(model.userText(1)).contains("Query: pergunta").doesNotContain("broke these rules");
+        assertThat(model.messages(1)).contains("Your previous answer broke these rules: text must not be blank");
     }
 
     @Test
@@ -103,8 +102,8 @@ class AnswerServiceTests {
 
         service(model).answer("pergunta", "m");
 
-        assertThat(model.userText(1))
-            .contains("citation \"Brazilian Law 14.133/2021, art. 99\" is not in the documents provided");
+        assertThat(model.messages(1))
+            .contains("citation \"Lei 14.133/2021, art. 99\" is not in the documents provided");
     }
 
     @Test
@@ -157,15 +156,16 @@ class AnswerServiceTests {
         return new AnswerService(client(model), VALIDATOR);
     }
 
-    /** A ChatClient with the real retrieval advisor over a store that always finds art. 75. */
+    /** A ChatClient with the RAG advisor over a retriever that always finds art. 75. */
     private static ChatClient client(ChatModel model) {
         Document art75 = Document.builder()
-            .text("Art. 75. É dispensável a licitação:")
-            .metadata(Map.of("source", "lei-14133", "artigo", 75))
+            .text("Lei 14.133/2021\nArt. 75. É dispensável a licitação:")
+            .metadata(Map.of("source", "norma", "norma", "lei-14133", "titulo", "Lei 14.133/2021", "artigo", 75))
             .build();
-        VectorStore store = mock(VectorStore.class);
-        when(store.similaritySearch(any(SearchRequest.class))).thenReturn(List.of(art75));
-        return ChatClient.builder(model).defaultAdvisors(ChatConfiguration.retrieval(store)).build();
+        RetrievalAugmentationAdvisor retrieval = RetrievalAugmentationAdvisor.builder()
+            .documentRetriever(query -> List.of(art75))
+            .build();
+        return ChatClient.builder(model).defaultAdvisors(retrieval).build();
     }
 
     /** Replies with the given texts, in order, and records the prompts it received. */
@@ -187,6 +187,13 @@ class AnswerServiceTests {
         @Override
         public ChatOptions getOptions() {
             return OpenAiChatOptions.builder().model("stub").build();
+        }
+
+        /** Every message of one call, as one text. */
+        String messages(int call) {
+            return prompts.get(call).getInstructions().stream()
+                .map(Message::getText)
+                .collect(Collectors.joining("\n"));
         }
 
         String userText(int call) {

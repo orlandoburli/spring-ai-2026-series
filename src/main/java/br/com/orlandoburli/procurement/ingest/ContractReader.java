@@ -75,6 +75,8 @@ class ContractReader {
         }
         if (c.dataAssinatura() != null) {
             metadata.put("dataAssinatura", c.dataAssinatura().toString());
+            // Filters compare this number; comparing dates as text is fragile.
+            metadata.put("dataAssinaturaDia", c.dataAssinatura().toEpochDay());
         }
 
         return Document.builder()

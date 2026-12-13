@@ -8,8 +8,9 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.ResponseEntity;
 import org.springframework.ai.chat.client.advisor.StructuredOutputValidationAdvisor;
-import org.springframework.ai.chat.client.advisor.vectorstore.QuestionAnswerAdvisor;
+import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.rag.advisor.RetrievalAugmentationAdvisor;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.document.Document;
 import org.springframework.context.annotation.Profile;
@@ -45,11 +46,12 @@ class AnswerService {
     }
 
     Answer answer(String question, String model) {
-        String prompt = question;
+        // Sent apart from the question, so the search runs on the question alone.
+        @Nullable String feedback = null;
         for (int attempt = 1; ; attempt++) {
             List<String> problems;
             try {
-                ResponseEntity<ChatResponse, Answer> reply = ask(prompt, model);
+                ResponseEntity<ChatResponse, Answer> reply = ask(question, feedback, model);
                 Answer answer = reply.entity();
                 if (answer == null) {
                     problems = List.of("the reply was empty");
@@ -70,14 +72,18 @@ class AnswerService {
             if (attempt == MAX_ATTEMPTS) {
                 throw new InvalidAnswerException(problems);
             }
-            prompt = question + "\n\nYour previous answer broke these rules: "
+            feedback = "Your previous answer broke these rules: "
                 + String.join("; ", problems) + ". Answer again and fix them.";
         }
     }
 
-    private ResponseEntity<ChatResponse, Answer> ask(String prompt, String model) {
-        return chat.prompt()
-            .user(prompt)
+    private ResponseEntity<ChatResponse, Answer> ask(String question, @Nullable String feedback, String model) {
+        var request = chat.prompt();
+        if (feedback != null) {
+            request.messages(new SystemMessage(feedback));
+        }
+        return request
+            .user(question)
             .options(ChatOptions.builder().model(model))
             .advisors(schemaValidation)
             .call()
@@ -87,7 +93,7 @@ class AnswerService {
     /** A citation of something the app did not retrieve is a broken rule like any other. */
     private List<String> unknownCitations(Answer answer, @Nullable ChatResponse response) {
         List<Document> retrieved = response == null ? null
-            : response.getMetadata().get(QuestionAnswerAdvisor.RETRIEVED_DOCUMENTS);
+            : response.getMetadata().get(RetrievalAugmentationAdvisor.DOCUMENT_CONTEXT);
         RetrievedSources sources = RetrievedSources.of(retrieved == null ? List.of() : retrieved);
         return answer.citations().stream()
             .filter(citation -> !sources.contains(citation))

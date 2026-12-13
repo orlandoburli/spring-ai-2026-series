@@ -18,7 +18,6 @@ FROM         ?=                         ## First publication date for `make cont
 TO           ?=                         ## Last publication date for `make contracts` (yyyy-MM-dd; default: yesterday)
 CNPJ         ?=                         ## Only contracts of this agency (14-digit CNPJ) for `make contracts`
 DB_PORT      ?= 5433                    ## Host port of the pgvector database
-LAW_URL      ?= https://www2.camara.leg.br/legin/fed/lei/2021/lei-14133-1-abril-2021-791222-normaatualizada-pl.html  ## Page `make law` downloads
 SERVICE      ?= app                     ## Compose service for `make logs`
 COMPOSE      ?= docker compose          ## Compose command
 
@@ -31,7 +30,6 @@ override FROM         := $(strip $(FROM))
 override TO           := $(strip $(TO))
 override CNPJ         := $(strip $(CNPJ))
 override DB_PORT      := $(strip $(DB_PORT))
-override LAW_URL      := $(strip $(LAW_URL))
 override SERVICE      := $(strip $(SERVICE))
 override COMPOSE      := $(strip $(COMPOSE))
 
@@ -144,15 +142,17 @@ contracts-local: ## Same as contracts, but runs with the Maven wrapper (requires
 
 ##@ Ingestion
 .PHONY: law ingest ingest-local db
-law: ## Download the page of Brazilian Law 14.133/2021 into data/lei/l14133.htm
-	@mkdir -p data/lei
-	@if curl -fsSL --max-time 90 -A procurement-assistant -o data/lei/l14133.htm.tmp "$(LAW_URL)"; then \
-	  mv data/lei/l14133.htm.tmp data/lei/l14133.htm; echo "Saved data/lei/l14133.htm"; \
-	else \
-	  rm -f data/lei/l14133.htm.tmp; \
-	  printf "The download failed.\nOpen %s\nin your browser, save the page (HTML only) as data/lei/l14133.htm and run make ingest.\n" "$(LAW_URL)" >&2; \
-	  exit 1; \
-	fi
+law: ## Download every norm listed in application.yaml into data/normas
+	@mkdir -p data/normas
+	@awk '$$1 == "file:" { file = $$2 } $$1 == "url:" && file != "" { print file, $$2; file = "" }' \
+	  src/main/resources/application.yaml | { failed=0; while read -r file url; do \
+	    if curl -fsSL --max-time 90 -A procurement-assistant -o "data/$$file.tmp" "$$url"; then \
+	      mv "data/$$file.tmp" "data/$$file"; printf "Saved data/%s\n" "$$file"; \
+	    else \
+	      rm -f "data/$$file.tmp"; failed=1; \
+	      printf "The download failed.\nOpen %s\nin your browser and save it as data/%s.\n" "$$url" "$$file" >&2; \
+	    fi; \
+	  done; exit $$failed; }
 
 db: ## Start only the database (for make dev and make ingest-local)
 	@$(COMPOSE) up -d --wait postgres
@@ -163,6 +163,11 @@ ingest: key ## Embed new or changed files in data/ into pgvector, in Docker
 
 ingest-local: key db ## Same as ingest, but runs with the Maven wrapper (requires Java 25)
 	@DB_URL=jdbc:postgresql://localhost:$(DB_PORT)/procurement $(MVNW) -q spring-boot:run -Dspring-boot.run.profiles=ingest
+
+.PHONY: compare
+compare: key db ## Compare retrieval with each RAG module turned on, over 20 questions (paid model calls)
+	@DB_URL=jdbc:postgresql://localhost:$(DB_PORT)/procurement $(MVNW) -q test \
+	  -Dtest=RetrievalComparison -Dcompare=true
 
 ##@ Development (Java 25 on your machine)
 .PHONY: key dev build test image doctor

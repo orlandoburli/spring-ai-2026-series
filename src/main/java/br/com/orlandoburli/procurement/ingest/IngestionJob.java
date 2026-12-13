@@ -21,7 +21,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * Embeds the worker's contract files and the law page into pgvector, then exits.
+ * Embeds the norms and the worker's contract files into pgvector, then exits.
  * A file whose SHA-256 is already in {@code ingested_file} is skipped, so only new
  * or changed files cost embedding calls.
  */
@@ -35,15 +35,19 @@ class IngestionJob implements ApplicationRunner {
     private final ContractReader contracts;
     private final LawReader law;
     private final ArticleSplitter articles;
+    private final ValuesTableReader valuesTable;
+    private final NormsProperties norms;
     private final VectorStore vectorStore;
     private final JdbcClient db;
     private final IngestProperties props;
 
-    IngestionJob(ContractReader contracts, LawReader law, ArticleSplitter articles,
-            VectorStore vectorStore, JdbcClient db, IngestProperties props) {
+    IngestionJob(ContractReader contracts, LawReader law, ArticleSplitter articles, ValuesTableReader valuesTable,
+            NormsProperties norms, VectorStore vectorStore, JdbcClient db, IngestProperties props) {
         this.contracts = contracts;
         this.law = law;
         this.articles = articles;
+        this.valuesTable = valuesTable;
+        this.norms = norms;
         this.vectorStore = vectorStore;
         this.db = db;
         this.props = props;
@@ -63,14 +67,12 @@ class IngestionJob implements ApplicationRunner {
                 ingested_at timestamptz NOT NULL DEFAULT now()
             )""").update();
 
-        // The law first: it is small, and a week of contracts takes a while.
-        Path lawPage = props.dataDir().resolve("lei/l14133.htm");
-        if (Files.isRegularFile(lawPage)) {
-            ingest(lawPage, file -> articles.apply(List.of(law.read(file))));
+        // The norms first: they are small, and a week of contracts takes a while.
+        for (var norm : norms.items()) {
+            ingest(norm);
         }
-        else {
-            log.warn("No law page at " + lawPage + ": run make law");
-        }
+        removePart3Rows();
+        addSignatureDay();
 
         Path contractsDir = props.dataDir().resolve("pncp/contratos");
         if (Files.isDirectory(contractsDir)) {
@@ -79,7 +81,7 @@ class IngestionJob implements ApplicationRunner {
                 files = list.filter(f -> f.toString().endsWith(".ndjson")).sorted().toList();
             }
             for (Path file : files) {
-                ingest(file, contracts::read);
+                ingest(file, sha256(file), contracts::read, () -> { });
             }
         }
         else {
@@ -87,11 +89,27 @@ class IngestionJob implements ApplicationRunner {
         }
     }
 
-    private void ingest(Path file, Reading reading) throws IOException {
+    private void ingest(NormsProperties.Norm norm) throws IOException {
+        Path file = props.dataDir().resolve(norm.file());
+        if (!Files.isRegularFile(file)) {
+            log.warn("No " + norm.title() + " at " + file + ": run make law");
+            return;
+        }
+        // The settings count too: a new title or article range changes the documents.
+        String fingerprint = sha256(file) + ":" + Integer.toHexString(
+                (norm.title() + norm.type() + norm.articles() + norm.valuesTable()).hashCode());
+        Reading reading = norm.valuesTable()
+            ? pdf -> valuesTable.read(pdf, norm, norms.require("lei-14133"))
+            : html -> articles.split(law.read(html, norm), norm);
+        // A norm is replaced whole, so an article that left the file leaves the index.
+        ingest(file, fingerprint, reading,
+                () -> db.sql("DELETE FROM vector_store WHERE metadata->>'norma' = ?").param(norm.id()).update());
+    }
+
+    private void ingest(Path file, String fingerprint, Reading reading, Runnable beforeStoring) throws IOException {
         String path = props.dataDir().relativize(file).toString();
-        String sha256 = sha256(file);
         boolean seen = db.sql("SELECT count(*) FROM ingested_file WHERE path = ? AND sha256 = ?")
-            .params(path, sha256)
+            .params(path, fingerprint)
             .query(Integer.class)
             .single() > 0;
         if (seen) {
@@ -100,6 +118,7 @@ class IngestionJob implements ApplicationRunner {
         }
 
         List<Document> documents = reading.read(file);
+        beforeStoring.run();
         // In slices, so a large file shows progress.
         for (int from = 0; from < documents.size(); from += SLICE) {
             int to = Math.min(from + SLICE, documents.size());
@@ -113,9 +132,37 @@ class IngestionJob implements ApplicationRunner {
             INSERT INTO ingested_file (path, sha256, documents) VALUES (?, ?, ?)
             ON CONFLICT (path) DO UPDATE
             SET sha256 = excluded.sha256, documents = excluded.documents, ingested_at = now()""")
-            .params(path, sha256, documents.size())
+            .params(path, fingerprint, documents.size())
             .update();
         log.info("ingested " + path + ": " + documents.size() + " documents");
+    }
+
+    /** Part 3 stored the law under source=lei-14133; drop those rows once the new ones are in. */
+    private void removePart3Rows() {
+        boolean replaced = db.sql("SELECT count(*) FROM vector_store WHERE metadata->>'norma' = 'lei-14133'")
+            .query(Integer.class)
+            .single() > 0;
+        if (replaced) {
+            db.sql("DELETE FROM vector_store WHERE metadata->>'source' = 'lei-14133'").update();
+            db.sql("DELETE FROM ingested_file WHERE path = 'lei/l14133.htm'").update();
+        }
+    }
+
+    /**
+     * Contracts ingested by part 3 have the signature date only as text. The day number is
+     * derived from it in place, which costs no embedding calls.
+     */
+    private void addSignatureDay() {
+        int updated = db.sql("""
+            UPDATE vector_store
+            SET metadata = (metadata::jsonb || jsonb_build_object('dataAssinaturaDia',
+                    (metadata->>'dataAssinatura')::date - DATE '1970-01-01'))::json
+            WHERE metadata->>'source' = 'pncp'
+              AND metadata->>'dataAssinatura' IS NOT NULL
+              AND metadata->>'dataAssinaturaDia' IS NULL""").update();
+        if (updated > 0) {
+            log.info("added dataAssinaturaDia to " + updated + " contracts");
+        }
     }
 
     private static String sha256(Path file) {

@@ -17,19 +17,20 @@ import org.jsoup.select.NodeVisitor;
 import org.springframework.ai.document.Document;
 import org.springframework.stereotype.Component;
 
-/** The law's page as one document: one line per paragraph, without revoked wording. */
+/** A norm's page as one document: one line per paragraph, without revoked wording. */
 @Component
 class LawReader {
 
     /** The page keeps replaced wording visible, struck through by tag or by style. */
     private static final String REVOKED = "strike, s, del, [style*=line-through]";
 
-    Document read(Path html) throws IOException {
+    Document read(Path html, NormsProperties.Norm norm) throws IOException {
         org.jsoup.nodes.Document page = Jsoup.parse(decode(Files.readAllBytes(html)));
         page.select(REVOKED).remove();
         return Document.builder()
             .text(lines(page.body()))
-            .metadata(Map.of("source", "lei-14133"))
+            .metadata(Map.of("source", "norma", "norma", norm.id(), "tipo", norm.type().name(),
+                "titulo", norm.title()))
             .build();
     }
 
