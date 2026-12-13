@@ -47,7 +47,9 @@ class LlmDocumentReranker implements DocumentPostProcessor {
         if (documents.isEmpty()) {
             return documents;
         }
-        Map<Integer, Integer> relevance = score(query.text(), documents);
+        // A follow-up cannot be scored on its own words: use the standalone question.
+        Object question = query.context().getOrDefault(FollowUpCompression.STANDALONE_QUESTION, query.text());
+        Map<Integer, Integer> relevance = score(question.toString(), documents);
         // What the question names by its key stays, however it was scored, and even past the limit.
         List<Document> named = documents.stream().filter(LlmDocumentReranker::isExact).toList();
         IntStream others = IntStream.range(0, documents.size()).filter(i -> !isExact(documents.get(i)));

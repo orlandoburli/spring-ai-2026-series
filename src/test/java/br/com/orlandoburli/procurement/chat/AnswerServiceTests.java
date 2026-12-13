@@ -11,6 +11,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import jakarta.validation.Validation;
@@ -31,6 +32,10 @@ import org.springframework.ai.converter.BeanOutputConverter;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.rag.advisor.RetrievalAugmentationAdvisor;
 import org.springframework.ai.openai.OpenAiChatOptions;
+import org.springframework.ai.session.DefaultSessionService;
+import org.springframework.ai.session.InMemorySessionRepository;
+import org.springframework.ai.session.SessionService;
+import org.springframework.ai.session.advisor.SessionAdvisors;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -56,6 +61,12 @@ class AnswerServiceTests {
     private static final ValidatorFactory VALIDATION = Validation.buildDefaultValidatorFactory();
     private static final Validator VALIDATOR = VALIDATION.getValidator();
 
+    private static final SessionService SESSIONS = DefaultSessionService.builder()
+        .sessionRepository(InMemorySessionRepository.builder().build())
+        .build();
+    private static final ConversationMemory MEMORY = new ConversationMemory(SessionAdvisors.builder(SESSIONS).build());
+    private static final SessionLock LOCKS = new SessionLock();
+
     @AfterAll
     static void close() {
         VALIDATION.close();
@@ -65,7 +76,7 @@ class AnswerServiceTests {
     void returnsAValidAnswerAndSendsTheSchemaAndTheModel() {
         StubChatModel model = new StubChatModel(VALID);
 
-        Answer answer = service(model).answer("Quando é dispensável?", "kimi-k3");
+        Answer answer = service(model).answer("Quando é dispensável?", "kimi-k3", newSession());
 
         assertThat(answer.citations()).containsExactly(new Citation("Lei 14.133/2021", "art. 75"));
         assertThat(answer.confidence()).isEqualTo(Confidence.HIGH);
@@ -80,7 +91,7 @@ class AnswerServiceTests {
     void retriesAReplyThatDoesNotMatchTheSchema() {
         StubChatModel model = new StubChatModel(NO_CONFIDENCE, VALID);
 
-        service(model).answer("pergunta", "m");
+        service(model).answer("pergunta", "m", newSession());
 
         assertThat(model.userText(1)).contains("Output JSON validation failed", "confidence");
     }
@@ -89,7 +100,7 @@ class AnswerServiceTests {
     void tellsTheModelWhichRuleItBroke() {
         StubChatModel model = new StubChatModel(BLANK_TEXT, VALID);
 
-        service(model).answer("pergunta", "m");
+        service(model).answer("pergunta", "m", newSession());
 
         // The rules go in their own message: the search must run on the question alone.
         assertThat(model.userText(1)).contains("Query: pergunta").doesNotContain("broke these rules");
@@ -100,7 +111,7 @@ class AnswerServiceTests {
     void rejectsACitationThatWasNotRetrieved() {
         StubChatModel model = new StubChatModel(VALID.replace("art. 75\"}", "art. 99\"}"), VALID);
 
-        service(model).answer("pergunta", "m");
+        service(model).answer("pergunta", "m", newSession());
 
         assertThat(model.messages(1))
             .contains("citation \"Lei 14.133/2021, art. 99\" is not in the documents provided");
@@ -110,7 +121,7 @@ class AnswerServiceTests {
     void givesUpAfterTwoBusinessAttempts() {
         StubChatModel model = new StubChatModel(BLANK_TEXT, BLANK_TEXT);
 
-        assertThatThrownBy(() -> service(model).answer("pergunta", "m"))
+        assertThatThrownBy(() -> service(model).answer("pergunta", "m", newSession()))
             .isInstanceOf(InvalidAnswerException.class)
             .hasMessageContaining("text must not be blank");
         assertThat(model.prompts).hasSize(2);
@@ -120,7 +131,7 @@ class AnswerServiceTests {
     void neverCallsTheModelMoreThanFourTimes() {
         StubChatModel model = new StubChatModel("not json", "not json", "not json", "not json");
 
-        assertThatThrownBy(() -> service(model).answer("pergunta", "m"))
+        assertThatThrownBy(() -> service(model).answer("pergunta", "m", newSession()))
             .isInstanceOf(InvalidAnswerException.class);
         assertThat(model.prompts).hasSize(4);
     }
@@ -141,7 +152,7 @@ class AnswerServiceTests {
         ModelProperties models = new ModelProperties("deepseek-v4.1-flash", Set.of("kimi-k3"));
         ChatClient chat = client(model);
         MockMvc mvc = MockMvcBuilders
-            .standaloneSetup(new ChatController(chat, new AnswerService(chat, VALIDATOR), models))
+            .standaloneSetup(new ChatController(chat, service(chat), models, MEMORY, LOCKS))
             .build();
 
         mvc.perform(get("/answer").param("q", "teste").param("model", "gpt-inexistente"))
@@ -152,8 +163,16 @@ class AnswerServiceTests {
             .andExpect(status().isBadGateway());
     }
 
+    private static String newSession() {
+        return UUID.randomUUID().toString();
+    }
+
     private static AnswerService service(ChatModel model) {
-        return new AnswerService(client(model), VALIDATOR);
+        return service(client(model));
+    }
+
+    private static AnswerService service(ChatClient chat) {
+        return new AnswerService(chat, VALIDATOR, SESSIONS, MEMORY, LOCKS);
     }
 
     /** A ChatClient with the RAG advisor over a retriever that always finds art. 75. */

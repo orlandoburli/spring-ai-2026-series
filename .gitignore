@@ -5,3 +5,5 @@ target/
 .DS_Store
 .env
 data/
+.session
+.session.headers

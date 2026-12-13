@@ -14,6 +14,8 @@ import org.springframework.ai.rag.postretrieval.document.DecisionDocumentReranke
 import org.springframework.ai.rag.postretrieval.document.DocumentPostProcessor;
 import org.springframework.ai.rag.preretrieval.query.expansion.MultiQueryExpander;
 import org.springframework.ai.rag.preretrieval.query.expansion.QueryExpander;
+import org.springframework.ai.rag.preretrieval.query.transformation.CompressionQueryTransformer;
+import org.springframework.ai.rag.preretrieval.query.transformation.QueryTransformer;
 import org.springframework.ai.rag.preretrieval.query.transformation.RewriteQueryTransformer;
 import org.springframework.ai.rag.retrieval.join.ConcatenationDocumentJoiner;
 import org.springframework.beans.factory.ObjectProvider;
@@ -38,13 +40,30 @@ class RagConfiguration {
         Question: {query}
         Query:""";
 
+    private static final String COMPRESSION_PROMPT = """
+        Rewrite the follow-up question below as one question that can be understood without
+        the conversation, about Brazilian public procurement.
+        - Keep the language of the follow-up.
+        - Take from the conversation only what the follow-up leaves out: the subject, the norm,
+          the year, the place. Do not answer it.
+        - Keep every number, article, control number, state, amount and date exactly as written.
+        - If it already stands alone, reply with it unchanged.
+        Reply with the question only.
+
+        Conversation:
+        {history}
+
+        Follow-up: {query}
+        Question:""";
+
     @Bean
     RetrievalAugmentationAdvisor ragAdvisor(ChatClient.Builder builder, NormsProperties norms,
             HybridDocumentRetriever retriever, DocumentPostProcessor reranker, AmountUpdates amounts) {
         ChatClient.Builder helper = helper(builder);
         return RetrievalAugmentationAdvisor.builder()
-            // The filters come first, so they are read from the words the user typed.
-            .queryTransformers(new FilterExtractor(helper.clone(), norms), rewriter(helper))
+            // A follow-up is completed first. The filters come before the rewrite, so they
+            // are read from the question as asked, not from the search terms.
+            .queryTransformers(compression(helper), new FilterExtractor(helper.clone(), norms), rewriter(helper))
             .queryExpander(expander(helper))
             .documentRetriever(retriever)
             .documentJoiner(new ConcatenationDocumentJoiner())
@@ -65,6 +84,13 @@ class RagConfiguration {
     /** Temperature 0: the same question should be rewritten, expanded and ranked the same way. */
     static ChatClient.Builder helper(ChatClient.Builder builder) {
         return builder.clone().defaultOptions(ChatOptions.builder().temperature(0.0));
+    }
+
+    static QueryTransformer compression(ChatClient.Builder helper) {
+        return new FollowUpCompression(CompressionQueryTransformer.builder()
+            .chatClientBuilder(helper.clone())
+            .promptTemplate(new PromptTemplate(COMPRESSION_PROMPT))
+            .build());
     }
 
     static RewriteQueryTransformer rewriter(ChatClient.Builder helper) {

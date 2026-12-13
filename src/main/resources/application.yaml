@@ -11,6 +11,11 @@ spring:
       # A filtered HNSW search keeps scanning until it has enough rows that pass the filter.
       connection-init-sql: SET hnsw.iterative_scan = strict_order
   ai:
+    session:
+      time-to-live: 30d            # counted from the creation of the session
+      repository:
+        jdbc:
+          initialize-schema: always # in production, create the tables with a migration
     # OpenCode serves many models behind one OpenAI-compatible API, so the app uses
     # Spring AI's OpenAI starter with a different base URL. Key: opencode.ai/console
     openai:
@@ -43,6 +48,9 @@ spring:
 # Models a request may ask for (?model=). Anything else gets HTTP 400, so a caller
 # cannot choose a price you did not approve.
 assistant:
+  session:
+    compact-after-turns: 20
+    keep-turns: 10
   models:
     default-model: ${OPENCODE_MODEL:deepseek-v4.1-flash}
     allowed: [deepseek-v4.1-flash, kimi-k3, qwen3.8-flash]
