@@ -1,5 +1,6 @@
 package br.com.orlandoburli.procurement.chat;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -8,15 +9,35 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.jspecify.annotations.Nullable;
+
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.ToolResponseMessage;
 import org.springframework.ai.document.Document;
 
+import tools.jackson.databind.json.JsonMapper;
+
 /**
- * What the model was given, and therefore what it may cite.
+ * What the model was given, and therefore what it may cite: the retrieved documents and
+ * the tool calls of the turn.
  *
- * @param contracts control numbers
+ * @param contracts control numbers, retrieved or returned by a tool
  * @param norms the articles retrieved of each norm, by the norm's number, such as 14.133/2021
+ * @param toolCalls the calls that ran and returned data
  */
-record RetrievedSources(Set<String> contracts, Map<String, Set<String>> norms) {
+record RetrievedSources(Set<String> contracts, Map<String, Set<String>> norms, Set<ToolCallRef> toolCalls) {
+
+    /** A tool call by its name and the identifiers and dates it was given. */
+    record ToolCallRef(String name, List<String> arguments) {
+    }
+
+    /** The document name of a citation of a tool result. */
+    static final String TOOL = "TOOL";
+
+    private static final Pattern CONTROL_NUMBER = Pattern.compile("[0-9A-Z]{14}-\\d-\\d{6}/\\d{4}");
+
+    private static final JsonMapper JSON = JsonMapper.shared();
 
     // A heading inside an article document. Article 178 carries several (337-E to 337-P).
     private static final Pattern HEADING = Pattern.compile("(?m)^\\s*Art\\.\\s*(\\d+(?:-[A-Z])?)");
@@ -54,11 +75,63 @@ record RetrievedSources(Set<String> contracts, Map<String, Set<String>> norms) {
                 articles.add(target.intValue() + suffix);
             }
         }
-        return new RetrievedSources(contracts, norms);
+        return new RetrievedSources(contracts, norms, Set.of());
+    }
+
+    /** These sources plus what the tool calls of the turn returned. */
+    RetrievedSources with(List<Message> toolExchange) {
+        Set<String> numbers = new HashSet<>(contracts);
+        Set<ToolCallRef> calls = new HashSet<>(toolCalls);
+        Map<String, AssistantMessage.ToolCall> asked = new HashMap<>();
+        for (Message message : toolExchange) {
+            if (message instanceof AssistantMessage assistant) {
+                assistant.getToolCalls().forEach(call -> asked.put(call.id(), call));
+            }
+            else if (message instanceof ToolResponseMessage results) {
+                for (ToolResponseMessage.ToolResponse result : results.getResponses()) {
+                    AssistantMessage.ToolCall call = asked.get(result.id());
+                    // A refused or denied call has a message for a result, not data.
+                    if (call == null || !returnedData(result.responseData())) {
+                        continue;
+                    }
+                    List<String> values = new ArrayList<>();
+                    values(JSON.readValue(call.arguments(), Object.class), values);
+                    calls.add(new ToolCallRef(call.name(), values));
+                    Matcher number = CONTROL_NUMBER.matcher(result.responseData());
+                    while (number.find()) {
+                        numbers.add(number.group());
+                    }
+                }
+            }
+        }
+        return new RetrievedSources(numbers, norms, calls);
+    }
+
+    private static boolean returnedData(String result) {
+        return result.startsWith("{") && !result.startsWith("{\"erro\"") || result.startsWith("[");
+    }
+
+    private static void values(@Nullable Object json, List<String> into) {
+        if (json instanceof Map<?, ?> object) {
+            object.values().forEach(value -> values(value, into));
+        }
+        else if (json instanceof List<?> array) {
+            array.forEach(value -> values(value, into));
+        }
+        else if (json != null && !(json instanceof Number)) {
+            // A limit on the number of rows does not say which data this is, and is often left out.
+            into.add(json.toString());
+        }
     }
 
     boolean contains(Citation citation) {
         String cited = citation.document() + " " + citation.reference();
+        if (citation.document().strip().equalsIgnoreCase(TOOL)) {
+            // However the model writes it, the name, identifiers and dates have to be there.
+            return toolCalls.stream()
+                .anyMatch(call -> citation.reference().contains(call.name())
+                        && call.arguments().stream().allMatch(citation.reference()::contains));
+        }
         if (contracts.stream().anyMatch(cited::contains)) {
             return true;
         }

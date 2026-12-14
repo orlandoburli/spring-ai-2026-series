@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.LocalDate;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.stream.Stream;
@@ -40,9 +41,12 @@ class IngestionJob implements ApplicationRunner {
     private final VectorStore vectorStore;
     private final JdbcClient db;
     private final IngestProperties props;
+    private final ContractRows rows;
 
     IngestionJob(ContractReader contracts, LawReader law, ArticleSplitter articles, ValuesTableReader valuesTable,
-            NormsProperties norms, VectorStore vectorStore, JdbcClient db, IngestProperties props) {
+            NormsProperties norms, VectorStore vectorStore, JdbcClient db, IngestProperties props,
+            ContractRows rows) {
+        this.rows = rows;
         this.contracts = contracts;
         this.law = law;
         this.articles = articles;
@@ -59,6 +63,10 @@ class IngestionJob implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) throws IOException {
+        if (props.backfillOnly()) {
+            backfill();
+            return;
+        }
         db.sql("""
             CREATE TABLE IF NOT EXISTS ingested_file (
                 path        text PRIMARY KEY,
@@ -74,18 +82,43 @@ class IngestionJob implements ApplicationRunner {
         removePart3Rows();
         addSignatureDay();
 
-        Path contractsDir = props.dataDir().resolve("pncp/contratos");
-        if (Files.isDirectory(contractsDir)) {
-            List<Path> files;
-            try (Stream<Path> list = Files.list(contractsDir)) {
-                files = list.filter(f -> f.toString().endsWith(".ndjson")).sorted().toList();
-            }
-            for (Path file : files) {
-                ingest(file, sha256(file), contracts::read, () -> { });
-            }
+        for (Path file : contractFiles()) {
+            ingest(file, sha256(file), path -> {
+                List<PncpContract> read = contracts.read(path);
+                rows.upsert(read);
+                return read.stream().map(ContractReader::toDocument).toList();
+            }, () -> { });
+            loaded(file);
         }
-        else {
+    }
+
+    /** Writes the rows of the files already downloaded, without embedding anything. */
+    private void backfill() throws IOException {
+        for (Path file : contractFiles()) {
+            List<PncpContract> read = contracts.read(file);
+            rows.upsert(read);
+            loaded(file);
+            log.info("backfilled " + props.dataDir().relativize(file) + ": " + read.size() + " rows");
+        }
+    }
+
+    private List<Path> contractFiles() throws IOException {
+        Path contractsDir = props.dataDir().resolve("pncp/contratos");
+        if (!Files.isDirectory(contractsDir)) {
             log.warn("No contracts in " + contractsDir + ": run make contracts");
+            return List.of();
+        }
+        try (Stream<Path> list = Files.list(contractsDir)) {
+            return list.filter(f -> f.toString().endsWith(".ndjson")).sorted().toList();
+        }
+    }
+
+    /** The worker names each file after the publication day it holds. */
+    private void loaded(Path file) {
+        String name = String.valueOf(file.getFileName());
+        if (name.matches("\\d{4}-\\d{2}-\\d{2}\\.ndjson")) {
+            LocalDate day = LocalDate.parse(name.substring(0, 10));
+            rows.loaded(null, day, day);
         }
     }
 

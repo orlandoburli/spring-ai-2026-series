@@ -7,3 +7,4 @@ target/
 data/
 .session
 .session.headers
+.answer.json

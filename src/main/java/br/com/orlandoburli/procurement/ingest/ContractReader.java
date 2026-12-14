@@ -29,11 +29,10 @@ class ContractReader {
         this.json = json;
     }
 
-    List<Document> read(Path ndjson) throws IOException {
+    List<PncpContract> read(Path ndjson) throws IOException {
         try (Stream<String> lines = Files.lines(ndjson)) {
             return lines.filter(line -> !line.isBlank())
                 .map(line -> json.readValue(line, PncpContract.class))
-                .map(ContractReader::toDocument)
                 .toList();
         }
     }

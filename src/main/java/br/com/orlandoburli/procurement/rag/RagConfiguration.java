@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 import br.com.orlandoburli.procurement.ingest.NormsProperties;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.advisor.ToolCallingAdvisor;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.PromptTemplate;
 import org.springframework.ai.decision.DecisionModel;
@@ -56,6 +57,9 @@ class RagConfiguration {
         Follow-up: {query}
         Question:""";
 
+    /** After the session's turn advisor (+200) and before the tool loop (+300). */
+    static final int ORDER = ToolCallingAdvisor.DEFAULT_ORDER - 50;
+
     @Bean
     RetrievalAugmentationAdvisor ragAdvisor(ChatClient.Builder builder, NormsProperties norms,
             HybridDocumentRetriever retriever, DocumentPostProcessor reranker, AmountUpdates amounts) {
@@ -69,6 +73,8 @@ class RagConfiguration {
             .documentJoiner(new ConcatenationDocumentJoiner())
             .documentPostProcessors(reranker, amounts)
             .queryAugmenter(augmenter())
+            // Outside the tool loop, so a question searches once, however many tools it calls.
+            .order(ORDER)
             .build();
     }
 

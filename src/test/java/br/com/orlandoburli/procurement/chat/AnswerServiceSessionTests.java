@@ -163,12 +163,12 @@ class AnswerServiceSessionTests {
 
     private ChatController controller(ChatModel model) {
         ChatClient chat = client(model);
-        AnswerService answers = new AnswerService(chat, VALIDATION.getValidator(), memory, locks);
+        AnswerService answers = AnswerServices.of(chat, VALIDATION.getValidator(), memory, locks);
         return new ChatController(chat, answers, new ModelProperties("m", Set.of()), memory, locks);
     }
 
     private AnswerService service(ChatModel model) {
-        return new AnswerService(client(model), VALIDATION.getValidator(), memory, locks);
+        return AnswerServices.of(client(model), VALIDATION.getValidator(), memory, locks);
     }
 
     private MockMvc mvc(ChatModel model) {

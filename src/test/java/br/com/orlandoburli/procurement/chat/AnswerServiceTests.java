@@ -81,14 +81,16 @@ class AnswerServiceTests {
     void returnsAValidAnswerAndSendsTheSchemaAndTheModel() {
         StubChatModel model = new StubChatModel(VALID);
 
-        Answer answer = service(model).answer("Quando é dispensável?", "kimi-k3", newSession());
+        Answer answer = AnswerServices.answer(service(model), "Quando é dispensável?", "kimi-k3", newSession());
 
         assertThat(answer.citations()).containsExactly(new Citation("Lei 14.133/2021", "art. 75"));
         assertThat(answer.confidence()).isEqualTo(Confidence.HIGH);
         assertThat(model.prompts).singleElement().satisfies(prompt -> {
             OpenAiChatOptions options = (OpenAiChatOptions) prompt.getOptions();
             assertThat(options.getModel()).isEqualTo("kimi-k3");
-            assertThat(options.getOutputSchema()).contains("\"confidence\"");
+            // In the prompt, not as the provider's response format: see AnswerService.
+            assertThat(options.getOutputSchema()).isNull();
+            assertThat(prompt.getUserMessage().getText()).contains("\"confidence\"");
         });
     }
 
@@ -126,7 +128,7 @@ class AnswerServiceTests {
     void rejectsHighConfidenceWithoutCitations() {
         StubChatModel model = new StubChatModel(CERTAIN_AND_UNCITED, VALID);
 
-        Answer answer = service(model).answer("pergunta", "m", newSession());
+        Answer answer = AnswerServices.answer(service(model), "pergunta", "m", newSession());
 
         assertThat(answer.citations()).isNotEmpty();
         assertThat(model.messages(1)).contains("confidence is HIGH but there are no citations");
@@ -187,7 +189,7 @@ class AnswerServiceTests {
     }
 
     private static AnswerService service(ChatClient chat) {
-        return new AnswerService(chat, VALIDATOR, MEMORY, LOCKS);
+        return AnswerServices.of(chat, VALIDATOR, MEMORY, LOCKS);
     }
 
     /** A ChatClient with the RAG advisor over a retriever that always finds art. 75. */

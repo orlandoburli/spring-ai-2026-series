@@ -13,6 +13,7 @@ record PncpContract(
     String numeroControlePNCP,
     Orgao orgaoEntidade,
     @Nullable Unidade unidadeOrgao,
+    @Nullable String niFornecedor,
     @Nullable String nomeRazaoSocialFornecedor,
     @Nullable String objetoContrato,
     @Nullable BigDecimal valorGlobal,

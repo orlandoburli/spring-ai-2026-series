@@ -1,5 +1,7 @@
 package br.com.orlandoburli.procurement.chat;
 
+import java.util.List;
+
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.jspecify.annotations.Nullable;
@@ -10,8 +12,12 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -70,6 +76,8 @@ class ChatController {
                 .messages(memory.history(sessionId))
                 .user(question)
                 .options(ChatOptions.builder().model(model))
+                // Not for the history, which is read above: tool search indexes the tools by it.
+                .advisors(SessionAdvisors.session(sessionId))
                 .advisors(memory.turns())
                 .advisors(SessionAdvisors.session(sessionId))
                 .stream()
@@ -79,13 +87,39 @@ class ChatController {
         });
     }
 
-    /** Returns the whole answer as a record, after both layers of validation. */
+    /**
+     * Returns the whole answer as a record, after both layers of validation, or 202 with
+     * the tool calls that wait for a decision.
+     */
     @GetMapping("/answer")
-    Answer answer(@RequestParam String q, @RequestParam(required = false) @Nullable String model,
+    ResponseEntity<Object> answer(@RequestParam String q, @RequestParam(required = false) @Nullable String model,
             @RequestHeader(name = SessionIds.HEADER, required = false) @Nullable String session,
             HttpServletResponse response) {
         String resolved = models.resolve(model);
-        return answers.answer(q, resolved, sessionId(session, response));
+        return respond(answers.answer(q, resolved, sessionId(session, response)), response);
+    }
+
+    record Decisions(List<Decision> decisoes) {
+    }
+
+    /** One decision for each paused call. The conversation is the one that paused. */
+    @PostMapping("/answer/pendentes/{id}/decisoes")
+    ResponseEntity<Object> decide(@PathVariable String id, @RequestBody Decisions body,
+            HttpServletResponse response) {
+        return respond(answers.decide(id, body.decisoes() == null ? List.of() : body.decisoes()), response);
+    }
+
+    private static ResponseEntity<Object> respond(AnswerOutcome outcome, HttpServletResponse response) {
+        return switch (outcome) {
+            case AnswerOutcome.Answered answered -> {
+                response.setHeader(SessionIds.HEADER, answered.sessionId());
+                yield ResponseEntity.ok(answered.answer());
+            }
+            case AnswerOutcome.Paused paused -> {
+                response.setHeader(SessionIds.HEADER, paused.sessionId());
+                yield ResponseEntity.accepted().body(paused.pending());
+            }
+        };
     }
 
     private static String sessionId(@Nullable String header, HttpServletResponse response) {
@@ -101,6 +135,21 @@ class ChatController {
 
     @ExceptionHandler
     ProblemDetail invalidSessionId(InvalidSessionIdException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
+    @ExceptionHandler
+    ProblemDetail toolLimit(ToolLimitException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, e.getMessage());
+    }
+
+    @ExceptionHandler
+    ProblemDetail pendingNotFound(PendingNotFoundException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    @ExceptionHandler
+    ProblemDetail invalidDecisions(InvalidDecisionsException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 

@@ -18,7 +18,7 @@ import org.springframework.web.client.RestClientException;
  * Returns the raw JSON page so nothing is lost before ingestion (part 3).
  */
 @Component
-class PncpClient {
+public class PncpClient {
 
     private static final Log log = LogFactory.getLog(PncpClient.class);
     private static final DateTimeFormatter PNCP_DATE = DateTimeFormatter.BASIC_ISO_DATE; // AAAAMMDD
@@ -38,18 +38,27 @@ class PncpClient {
      */
     @Nullable
     String contractsPage(LocalDate day, int page) {
+        return contractsPage(day, day, page, props.cnpjOrgao());
+    }
+
+    /**
+     * One page of the contracts published from {@code from} to {@code to}, of one agency
+     * when a CNPJ is given. PNCP accepts up to a year in one request.
+     */
+    public @Nullable String contractsPage(LocalDate from, LocalDate to, int page, @Nullable String cnpjOrgao) {
+        String days = from.equals(to) ? from.toString() : from + " to " + to;
         Duration wait = props.backoff();
         for (int attempt = 1; ; attempt++) {
             try {
                 ResponseEntity<String> response = http.get()
                         .uri(uri -> {
                             uri.path("/v1/contratos")
-                                    .queryParam("dataInicial", PNCP_DATE.format(day))
-                                    .queryParam("dataFinal", PNCP_DATE.format(day))
+                                    .queryParam("dataInicial", PNCP_DATE.format(from))
+                                    .queryParam("dataFinal", PNCP_DATE.format(to))
                                     .queryParam("pagina", page)
                                     .queryParam("tamanhoPagina", props.pageSize());
-                            if (props.cnpjOrgao() != null && !props.cnpjOrgao().isBlank()) {
-                                uri.queryParam("cnpjOrgao", props.cnpjOrgao());
+                            if (cnpjOrgao != null && !cnpjOrgao.isBlank()) {
+                                uri.queryParam("cnpjOrgao", cnpjOrgao);
                             }
                             return uri.build();
                         })
@@ -64,10 +73,10 @@ class PncpClient {
             catch (RestClientException ex) {
                 if (attempt >= props.maxAttempts()) {
                     throw new IllegalStateException(
-                            "PNCP request failed for %s page %d after %d attempts".formatted(day, page, attempt), ex);
+                            "PNCP request failed for %s page %d after %d attempts".formatted(days, page, attempt), ex);
                 }
                 log.warn("PNCP request failed for %s page %d (attempt %d/%d): %s. Retrying in %s"
-                        .formatted(day, page, attempt, props.maxAttempts(), ex.getMessage(), wait));
+                        .formatted(days, page, attempt, props.maxAttempts(), ex.getMessage(), wait));
                 sleep(wait);
                 wait = wait.multipliedBy(2);
             }

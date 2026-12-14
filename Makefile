@@ -14,6 +14,9 @@ OPENCODE_MODEL ?= deepseek-v4.1-flash  ## Chat model ID from the OpenCode consol
 BASE_URL     ?= http://localhost:8080   ## Where `make ask` sends questions
 Q            ?=                         ## Question for `make ask` / `make ask-json`
 MODEL        ?=                         ## Model for one question, from the allowed list (empty: the default)
+ID           ?=                         ## Pending id of a paused question, for `make decide`
+ALLOW        ?=                         ## true or false, for `make decide`
+MSG          ?=                         ## Why a call is denied; the model reads it
 FROM         ?=                         ## First publication date for `make contracts` (yyyy-MM-dd; default: 7 days before TO)
 TO           ?=                         ## Last publication date for `make contracts` (yyyy-MM-dd; default: yesterday)
 CNPJ         ?=                         ## Only contracts of this agency (14-digit CNPJ) for `make contracts`
@@ -26,6 +29,8 @@ override OPENCODE_MODEL := $(strip $(OPENCODE_MODEL))
 override BASE_URL     := $(strip $(BASE_URL))
 override Q            := $(strip $(Q))
 override MODEL        := $(strip $(MODEL))
+override ID           := $(strip $(ID))
+override ALLOW        := $(strip $(ALLOW))
 override FROM         := $(strip $(FROM))
 override TO           := $(strip $(TO))
 override CNPJ         := $(strip $(CNPJ))
@@ -131,7 +136,21 @@ ask: ## Stream an answer: make ask Q="your question"
 
 ask-json: ## Get a structured JSON answer: make ask-json Q="your question"
 	@test -n "$(Q)" || { echo 'Usage: make ask-json Q="your question"' >&2; exit 2; }
-	@curl -s -G "$(BASE_URL)/answer" $(SESSION_HEADER) --data-urlencode "q=$(Q)" $(if $(MODEL),--data-urlencode "model=$(MODEL)"); echo; \
+	@curl -s -G "$(BASE_URL)/answer" $(SESSION_HEADER) --data-urlencode "q=$(Q)" $(if $(MODEL),--data-urlencode "model=$(MODEL)") -o .answer.json -w 'HTTP %{http_code}\n'; \
+	cat .answer.json; echo; \
+	$(SAVE_SESSION)
+
+decide: ## Decide what the last ask-json paused on: make decide ID=... ALLOW=true|false
+	@test -n "$(ID)" -a -n "$(filter true false,$(ALLOW))" || { echo 'Usage: make decide ID=<pendente> ALLOW=true|false [MSG="why"]' >&2; exit 2; }
+	@why=""; if [ -n "$(MSG)" ]; then why=",\"mensagem\":\"$(MSG)\""; fi; \
+	decisions=""; \
+	for key in $$(grep -o '"chave":"[^"]*"' .answer.json 2>/dev/null | cut -d'"' -f4); do \
+	  decisions="$$decisions$${decisions:+,}{\"chave\":\"$$key\",\"permitir\":$(ALLOW)$$why}"; \
+	done; \
+	test -n "$$decisions" || { echo 'The last ask-json did not pause on a tool call.' >&2; exit 2; }; \
+	curl -s -X POST "$(BASE_URL)/answer/pendentes/$(ID)/decisoes" -H 'Content-Type: application/json' \
+	  -d "{\"decisoes\":[$$decisions]}" -D .session.headers -o .answer.json -w 'HTTP %{http_code}\n'; \
+	cat .answer.json; echo; \
 	$(SAVE_SESSION)
 
 new-session: ## Start a new conversation
@@ -174,6 +193,11 @@ ingest: key ## Embed new or changed files in data/ into pgvector, in Docker
 
 ingest-local: key db ## Same as ingest, but runs with the Maven wrapper (requires Java 25)
 	@DB_URL=jdbc:postgresql://localhost:$(DB_PORT)/procurement $(MVNW) -q spring-boot:run -Dspring-boot.run.profiles=ingest
+
+.PHONY: backfill
+backfill: ## Fill the contrato table from the files in data/, without embedding anything
+	@INGEST_BACKFILL=true OPENCODE_API_KEY=$${OPENCODE_API_KEY:-unused} \
+	  $(COMPOSE) --profile ingest run --rm --build ingest
 
 .PHONY: compare
 compare: key db ## Compare retrieval with each RAG module turned on, over 20 questions (paid model calls)

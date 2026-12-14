@@ -16,7 +16,10 @@ class ContractReaderTests {
     private final ContractReader reader = new ContractReader(JsonMapper.builder().build());
 
     private List<Document> read() throws IOException {
-        return reader.read(Path.of("src/test/resources/pncp/sample.ndjson"));
+        return reader.read(Path.of("src/test/resources/pncp/sample.ndjson"))
+            .stream()
+            .map(ContractReader::toDocument)
+            .toList();
     }
 
     @Test

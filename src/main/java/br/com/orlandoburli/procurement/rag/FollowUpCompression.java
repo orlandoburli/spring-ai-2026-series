@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.MessageType;
 import org.springframework.ai.rag.Query;
@@ -58,6 +59,8 @@ class FollowUpCompression implements QueryTransformer {
         List<Message> conversation = history.stream()
             .filter(message -> message.getMessageType() == MessageType.USER
                     || message.getMessageType() == MessageType.ASSISTANT)
+            // A reply that only asks for tools says nothing about the subject.
+            .filter(message -> !(message instanceof AssistantMessage reply && reply.hasToolCalls()))
             .toList();
         int end = conversation.size() - 1;
         while (end >= 0 && conversation.get(end).getMessageType() != MessageType.USER) {

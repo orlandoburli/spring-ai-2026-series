@@ -15,7 +15,7 @@ git checkout part-03
 | 3 | [Spring AI in 2026, Part 3: Ingestion into pgvector](https://blog.orlandoburli.com.br/spring-ai-in-2026-part-3-ingestion-into-pgvector-a66dd979b8af) | `part-03` |
 | 4 | [Spring AI in 2026, Part 4: Modular RAG](https://blog.orlandoburli.com.br/spring-ai-in-2026-part-4-modular-rag-79594fa2c090) | `part-04` |
 | 5 | [Spring AI in 2026, Part 5: Memory with the Session API](https://blog.orlandoburli.com.br/spring-ai-in-2026-part-5-memory-with-the-session-api-53ef1f2041a9) | `part-05` |
-| 6 | Tools and the agentic loop | `part-06` |
+| 6 | Tools and the agentic loop (article coming soon) | `part-06` |
 | 7 | Guardrails: prompt injection, off-topic questions and personal data | `part-07` |
 | 8 | Evaluation as a deploy gate | `part-08` |
 | 9 | Production: tracing, cost, resilience | `part-09` |
@@ -45,6 +45,7 @@ make start                                    # creates .env on first run; put O
 make contracts FROM=2026-11-02 TO=2026-11-02  # download one day of PNCP contracts
 make law                                      # download Brazilian Law 14.133/2021 and the other norms
 make ingest                                   # embed all of it into pgvector
+make backfill                                 # only for files ingested before part 6
 make ask Q="What is a pregão eletrônico?"     # stream an answer
 make ask-json Q="Which law governs public procurement in Brazil?"
 make compare                                  # measure retrieval (needs Java 25, see part 4)
@@ -117,7 +118,8 @@ Any chat model ID from the console's API tab works. The key stays in `.env`, whi
 | Method and path | Returns |
 | --- | --- |
 | `GET /chat?q=...&model=...` | The answer streamed as server-sent events |
-| `GET /answer?q=...&model=...` | JSON with `text`, `citations`, `confidence` and an optional `caveat` |
+| `GET /answer?q=...&model=...` | JSON with `text`, `citations`, `confidence` and an optional `caveat`, or 202 when a tool call waits for a decision |
+| `POST /answer/pendentes/{id}/decisoes` | The same, once each waiting call is allowed or denied |
 
 Both endpoints answer from the documents in pgvector. Run `make ingest` first: with an empty database the assistant says it has nothing to answer from.
 
@@ -129,11 +131,11 @@ Both endpoints answer from the documents in pgvector. Run `make ingest` first: w
 make ask-json Q="Quando a licitação é dispensável?" MODEL=kimi-k3
 ```
 
-**Validated output.** `/answer` sends the JSON schema of the `Answer` record to the provider and then checks the reply twice: `StructuredOutputValidationAdvisor` checks its shape, and Bean Validation checks its content. Each layer retries once, telling the model what was wrong, so one question costs at most four calls. A reply that still fails gets HTTP 502. A long answer can take more than a minute, so `application.yaml` raises the client timeout to 5 minutes and lets the SDK repeat a failed request only once.
+**Validated output.** `/answer` asks for the JSON schema of the `Answer` record (in the prompt since part 6) and then checks the reply twice: `StructuredOutputValidationAdvisor` checks its shape, and Bean Validation checks its content. Each layer retries once, telling the model what was wrong, so one question costs at most four calls. A reply that still fails gets HTTP 502. A long answer can take more than a minute, so `application.yaml` raises the client timeout to 5 minutes and lets the SDK repeat a failed request only once.
 
-**Null safety.** The `chat` package (and `ingest`, from part 3) is `@NullMarked`, and Error Prone runs NullAway on it during compilation. The JVM flags Error Prone needs are in `.mvn/jvm.config`.
+**Null safety.** The `chat` package (and `ingest`, from part 3, and `tools`, from part 6) is `@NullMarked`, and Error Prone runs NullAway on it during compilation. The JVM flags Error Prone needs are in `.mvn/jvm.config`.
 
-With another provider, check that it accepts an optional field in a JSON schema. OpenAI's own models reject it in strict mode (HTTP 400 on `/answer`), because `caveat` is not listed as required.
+Parts 2 to 5 send the schema as the provider's response format. With another provider on those tags, check that it accepts an optional field in a JSON schema: OpenAI's own models reject it in strict mode (HTTP 400 on `/answer`), because `caveat` is not listed as required.
 
 ## Part 3: ingestion into pgvector
 
@@ -191,6 +193,39 @@ curl -si -G localhost:8080/answer --data-urlencode "q=E para obras?" -H "X-Sessi
 - There is no authentication: whoever knows a session id can continue that conversation. Tie sessions to the signed-in user.
 - Requests of one session run one at a time, with a lock in memory. With more than one instance, route a session to the same instance or lock in the database.
 
+## Part 6: tools and the agentic loop
+
+Retrieval finds passages; it cannot count or add. For those questions the model calls tools, which run parameterized SQL over a `contrato` table that ingestion now fills, one row per contract.
+
+| Tool | What it does |
+| --- | --- |
+| `buscarOrgaos` | finds an agency's CNPJ by name |
+| `totaisDoOrgao` | count, total and median value of a period of at most 12 months |
+| `maioresContratos` | the largest contracts of a period |
+| `compararFornecedores` | two suppliers side by side |
+| `atualizarDadosDoOrgao` | downloads an agency's contracts from PNCP and ingests them; waits for your decision |
+
+```bash
+make start
+make backfill   # fills the table from the files already in data/, without embedding
+make ask-json Q="Quantos contratos a prefeitura de Cuiabá assinou em novembro de 2026, e qual o valor total?"
+make ask-json Q="Compare os dois maiores fornecedores da prefeitura de Cuiabá nesse período."
+make ask-json Q="Baixe os contratos da prefeitura de Sinop de outubro de 2026."   # HTTP 202
+make decide ID=<pendente> ALLOW=true    # or ALLOW=false MSG="why not"
+```
+
+The numbers depend on the days you downloaded: the model is told which publication days are loaded and says when the answer is partial. A contract is often published weeks after it is signed.
+
+**Confirmation.** When the model asks for the download, `/answer` returns 202 with the pending id and the calls. The paused conversation is kept in PostgreSQL for 15 minutes, and each id can be decided once. Nothing goes to the session until the answer is accepted, so an expired call leaves no trace. `/chat` cannot pause, so it does not offer this tool.
+
+**Limits.** A question may make 8 tool calls (`spring.ai.tools.limits.max-total-tool-calls`); one more and it gets HTTP 502. The search for documents runs once per question, however many tools are called.
+
+**Citations.** A tool result is cited as `TOOL` with the tool's name, identifiers and dates, and rejected if no such call returned data in this turn. The session keeps the calls and their results with the turn.
+
+**Cost.** The five tool definitions add about 1,100 input tokens to every model call, and a question with tools makes at least two calls. `procurement.tools.search: true` sends one search tool instead, at the price of an extra round; it is worth it with many more tools.
+
+**Before production.** The endpoints have no authentication, so whoever knows a pending id can decide it. Download jobs live in memory and are lost on restart.
+
 ## Project layout
 
 ```
@@ -202,6 +237,7 @@ curl -si -G localhost:8080/answer --data-urlencode "q=E para obras?" -H "X-Sessi
 ├── src/main/java/.../chat    # chat endpoints and conversation memory
 ├── src/main/java/.../ingest  # ingestion job
 ├── src/main/java/.../rag     # the retrieval pipeline
+├── src/main/java/.../tools   # the tools the model calls
 ├── src/main/java/.../pncp    # PNCP contracts download worker
 ├── src/main/resources/       # application.yaml
 └── .github/workflows/        # CI: build, test, Docker image
