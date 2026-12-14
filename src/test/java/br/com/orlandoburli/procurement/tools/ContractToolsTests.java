@@ -1,6 +1,7 @@
 package br.com.orlandoburli.procurement.tools;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -100,6 +101,15 @@ class ContractToolsTests {
         assertThat(comparison.a().valorTotal()).isEqualByComparingTo("300");
         assertThat(comparison.b().orgaos()).isEqualTo(3);
         assertThat(comparison.b().maioresOrgaos()).first().isEqualTo("MUNICIPIO DE CUIABA");
+    }
+
+    @Test
+    void ranksSuppliersByTotalAndNotByTheLargestContract() {
+        // Beta has the largest contract, 300; Alfa's two add up to the same, so the CNPJ decides.
+        assertThat(((ContractTools.Suppliers) tools.maioresFornecedores(NOVEMBER, 2)).fornecedores())
+            .extracting(ContractTools.SupplierTotal::nome, ContractTools.SupplierTotal::contratos)
+            .containsExactly(tuple("Alfa", 2L), tuple("Beta", 1L));
+        assertThat(tools.maioresFornecedores(NOVEMBER, 0)).isEqualTo(new ToolError("limite goes from 1 to 10"));
     }
 
     @Test

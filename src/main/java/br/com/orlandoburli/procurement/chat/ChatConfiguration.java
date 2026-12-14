@@ -28,7 +28,7 @@ class ChatConfiguration {
         provided with the question and the results of your tools. If neither answers it,
         say so and cite nothing.
         The documents provided are a small sample: never count or add them up. For how many,
-        how much, the largest contracts or comparing suppliers, call the tools. When the user
+        how much, the largest contracts, the biggest suppliers or comparing them, call the tools. When the user
         names an agency, find its CNPJ first. The tools only see the contracts PNCP published
         on the days they list in publicacoesCarregadas: say so when answering, and say that
         the numbers are partial when those days do not cover what was asked. A contract is

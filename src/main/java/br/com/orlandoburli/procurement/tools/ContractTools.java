@@ -31,6 +31,7 @@ public class ContractTools {
 
     private static final int MAX_AGENCIES = 5;
     private static final int MAX_CONTRACTS = 10;
+    private static final int MAX_SUPPLIERS = 10;
     private static final int MAX_OBJECT_CHARS = 200;
 
     /** Words of an agency's name that do not tell one agency from another. */
@@ -58,6 +59,12 @@ public class ContractTools {
     }
 
     record Contracts(List<ContractSummary> contratos, List<String> publicacoesCarregadas) implements ToolResult {
+    }
+
+    record SupplierTotal(String ni, @Nullable String nome, long contratos, BigDecimal valorTotal) {
+    }
+
+    record Suppliers(List<SupplierTotal> fornecedores, List<String> publicacoesCarregadas) implements ToolResult {
     }
 
     record Supplier(String ni, @Nullable String nome, long contratos, BigDecimal valorTotal, long orgaos,
@@ -143,7 +150,7 @@ public class ContractTools {
 
     @Tool(description = """
         List an agency's largest contracts in a period, at most 10, each with the supplier's
-        name and CNPJ or CPF. It is also how to find an agency's biggest suppliers.""")
+        name and CNPJ or CPF.""")
     ToolResult maioresContratos(Period period, @ToolParam(description = "1 to 10") int limite) {
         ToolError problem = Periods.problem(period.de(), period.ate());
         if (problem != null) {
@@ -172,8 +179,38 @@ public class ContractTools {
     }
 
     @Tool(description = """
+        Rank an agency's suppliers by the total value of the contracts signed in a period,
+        at most 10. Use it for questions about the biggest or main suppliers: a supplier
+        with many small contracts can rank above the one with the largest contract.""")
+    ToolResult maioresFornecedores(Period period, @ToolParam(description = "1 to 10") int limite) {
+        ToolError problem = Periods.problem(period.de(), period.ate());
+        if (problem != null) {
+            return problem;
+        }
+        if (limite < 1 || limite > MAX_SUPPLIERS) {
+            return new ToolError("limite goes from 1 to 10");
+        }
+        String cnpj = Periods.document(period.orgaoCnpj());
+        return new Suppliers(db.sql("""
+                SELECT fornecedor_ni, max(fornecedor_nome) AS nome, count(*) AS contratos,
+                       coalesce(sum(valor_global), 0) AS total
+                FROM contrato
+                WHERE orgao_cnpj = :cnpj AND data_assinatura BETWEEN :de AND :ate AND fornecedor_ni IS NOT NULL
+                GROUP BY fornecedor_ni
+                ORDER BY total DESC, fornecedor_ni
+                LIMIT :limite""")
+            .param("cnpj", cnpj)
+            .param("de", period.de())
+            .param("ate", period.ate())
+            .param("limite", limite)
+            .query((row, n) -> new SupplierTotal(row.getString("fornecedor_ni"), row.getString("nome"),
+                    row.getLong("contratos"), row.getBigDecimal("total")))
+            .list(), coverage(cnpj));
+    }
+
+    @Tool(description = """
         Compare two suppliers: number of contracts, total value and agencies served.
-        Take their CNPJ or CPF from maioresContratos.""")
+        Take their CNPJ or CPF from maioresFornecedores.""")
     ToolResult compararFornecedores(@ToolParam(description = "CNPJ or CPF of the first supplier") String niA,
             @ToolParam(description = "CNPJ or CPF of the second supplier") String niB, LocalDate de, LocalDate ate) {
         ToolError problem = Periods.problem(de, ate);

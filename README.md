@@ -202,6 +202,7 @@ Retrieval finds passages; it cannot count or add. For those questions the model 
 | `buscarOrgaos` | finds an agency's CNPJ by name |
 | `totaisDoOrgao` | count, total and median value of a period of at most 12 months |
 | `maioresContratos` | the largest contracts of a period |
+| `maioresFornecedores` | suppliers ranked by the total value of a period |
 | `compararFornecedores` | two suppliers side by side |
 | `atualizarDadosDoOrgao` | downloads an agency's contracts from PNCP and ingests them; waits for your decision |
 
@@ -222,7 +223,7 @@ The numbers depend on the days you downloaded: the model is told which publicati
 
 **Citations.** A tool result is cited as `TOOL` with the tool's name, identifiers and dates, and rejected if no such call returned data in this turn. The session keeps the calls and their results with the turn.
 
-**Cost.** The five tool definitions add about 1,100 input tokens to every model call, and a question with tools makes at least two calls. `procurement.tools.search: true` sends one search tool instead, at the price of an extra round; it is worth it with many more tools.
+**Cost.** The six tool definitions add about 1,300 input tokens to every model call, and a question with tools makes at least two calls. `procurement.tools.search: true` sends one search tool instead, at the price of an extra round; it is worth it with many more tools.
 
 **Before production.** The endpoints have no authentication, so whoever knows a pending id can decide it. Download jobs live in memory and are lost on restart.
 
