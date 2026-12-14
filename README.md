@@ -14,7 +14,7 @@ git checkout part-03
 | 2 | [Spring AI in 2026, Part 2: Foundations on Boot 4](https://blog.orlandoburli.com.br/foundations-on-boot-4-one-chatclient-many-models-validated-output-0a07def86274) | `part-02` |
 | 3 | [Spring AI in 2026, Part 3: Ingestion into pgvector](https://blog.orlandoburli.com.br/spring-ai-in-2026-part-3-ingestion-into-pgvector-a66dd979b8af) | `part-03` |
 | 4 | [Spring AI in 2026, Part 4: Modular RAG](https://blog.orlandoburli.com.br/spring-ai-in-2026-part-4-modular-rag-79594fa2c090) | `part-04` |
-| 5 | Memory with the Session API | `part-05` |
+| 5 | [Spring AI in 2026, Part 5: Memory with the Session API](https://blog.orlandoburli.com.br/spring-ai-in-2026-part-5-memory-with-the-session-api-53ef1f2041a9) | `part-05` |
 | 6 | Tools and the agentic loop | `part-06` |
 | 7 | Guardrails: prompt injection, off-topic questions and personal data | `part-07` |
 | 8 | Evaluation as a deploy gate | `part-08` |
