@@ -225,7 +225,7 @@ The numbers depend on the days you downloaded: the model is told which publicati
 
 **Cost.** The six tool definitions add about 1,300 input tokens to every model call, and a question with tools makes at least two calls. `procurement.tools.search: true` sends one search tool instead, at the price of an extra round; it is worth it with many more tools.
 
-**Before production.** The endpoints have no authentication, so whoever knows a pending id can decide it. Download jobs live in memory and are lost on restart.
+**Before production.** Download jobs live in memory and are lost on restart.
 
 ## Project layout
 
