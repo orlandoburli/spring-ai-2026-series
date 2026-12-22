@@ -2,8 +2,6 @@ package br.com.orlandoburli.procurement.service;
 
 import static org.mockito.Mockito.mock;
 
-import java.util.List;
-
 import jakarta.validation.Validator;
 
 import org.springframework.ai.chat.client.ChatClient;

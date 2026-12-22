@@ -6,7 +6,6 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-import br.com.orlandoburli.procurement.model.tool.Contracts;
 
 /** Maintenance of the vector store's rows. */
 @Repository
@@ -51,7 +50,7 @@ public class VectorStoreDao {
               AND metadata->>'signedOn' IS NOT NULL
               AND metadata->>'signedOnDay' IS NULL""").update();
         if (updated > 0) {
-            log.info("added dataAssinaturaDia to " + updated + " contracts");
+            log.info("added signedOnDay to " + updated + " contracts");
         }
     }
 }

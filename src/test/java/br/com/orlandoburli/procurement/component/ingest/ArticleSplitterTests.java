@@ -22,7 +22,7 @@ class ArticleSplitterTests {
     }
 
     private static List<Document> split(Norm norm) throws IOException {
-        Document page = new LawReader().read(Path.of("src/test/resources/lei/sample.htm"), norm);
+        Document page = new LawReader().read(Path.of("src/test/resources/law/sample.htm"), norm);
         return new ArticleSplitter().split(page, norm);
     }
 

@@ -10,7 +10,6 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-import br.com.orlandoburli.procurement.model.tool.Agencies;
 import br.com.orlandoburli.procurement.model.tool.Agency;
 import br.com.orlandoburli.procurement.model.tool.AgencyName;
 
