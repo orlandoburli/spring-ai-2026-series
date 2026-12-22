@@ -3,11 +3,6 @@ spring:
   main:
     web-application-type: none
   ai:
-    # The worker only downloads files: no vector store, so no database either.
-    vectorstore:
-      type: none
-    model:
-      embedding: none
     openai:
       # The worker never calls the model, so it runs without an OpenCode key.
       api-key: ${OPENCODE_API_KEY:unused}

@@ -1,22 +1,14 @@
 package br.com.orlandoburli.procurement;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /**
- * Checks that the application context starts. Nothing here calls the model or opens a
- * database connection, so the test needs no network, no OpenCode key and no PostgreSQL.
+ * Checks that the application context starts. Building the ChatClient does not call
+ * the model, so this test needs no network and no real OpenCode key.
  */
-@SpringBootTest(properties = {
-    "spring.ai.openai.api-key=test",
-    "spring.ai.vectorstore.type=none"
-})
+@SpringBootTest(properties = "spring.ai.openai.api-key=test")
 class ProcurementAssistantApplicationTests {
-
-    @MockitoBean
-    VectorStore vectorStore;
 
     @Test
     void contextLoads() {

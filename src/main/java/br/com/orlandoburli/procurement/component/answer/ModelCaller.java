@@ -1,9 +1,8 @@
 package br.com.orlandoburli.procurement.component.answer;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.client.advisor.StructuredOutputValidationAdvisor;
-import org.springframework.ai.chat.client.ResponseEntity;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -28,12 +27,12 @@ public class ModelCaller {
         this.chat = chat;
     }
 
-    public ResponseEntity<ChatResponse, Answer> ask(String prompt, String model) {
+    public @Nullable Answer ask(String prompt, String model) {
         return chat.prompt()
             .user(prompt)
             .options(ChatOptions.builder().model(model))
             .advisors(schemaValidation)
             .call()
-            .responseEntity(Answer.class, spec -> spec.useProviderStructuredOutput());
+            .entity(Answer.class, spec -> spec.useProviderStructuredOutput());
     }
 }

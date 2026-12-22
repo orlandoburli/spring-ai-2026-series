@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 import br.com.orlandoburli.procurement.config.ModelProperties;
 import br.com.orlandoburli.procurement.service.AnswerService;
 
-/** Returns the whole answer as a record, whose citations were retrieved. */
+/** Returns the whole answer as a validated record. */
 @RestController
 @Profile("!worker")
 public class AnswerController {

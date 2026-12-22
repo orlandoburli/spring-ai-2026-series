@@ -12,7 +12,7 @@ import reactor.core.publisher.Flux;
 
 import br.com.orlandoburli.procurement.config.ModelProperties;
 
-/** Streams an answer, from the documents in pgvector, as server-sent events. */
+/** Streams an answer as server-sent events. */
 @RestController
 @Profile("!worker")
 public class ChatController {

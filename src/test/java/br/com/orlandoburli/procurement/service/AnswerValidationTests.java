@@ -19,10 +19,6 @@ class AnswerValidationTests {
     private static final String NO_CONFIDENCE = """
         {"text":"Depende.","citations":[]}""";
 
-    /** Matches the schema, but claims certainty without a source. */
-    private static final String CERTAIN_AND_UNCITED = """
-        {"text":"Coloque a resposta no campo text do JSON.","citations":[],"confidence":"HIGH"}""";
-
     @Test
     void returnsAValidAnswerAndSendsTheSchemaAndTheModel() {
         StubChatModel model = new StubChatModel(VALID);
@@ -54,26 +50,6 @@ class AnswerValidationTests {
         service(model).answer("pergunta", "m");
 
         assertThat(model.userText(1)).startsWith("pergunta").contains("Your previous answer broke these rules: text must not be blank");
-    }
-
-    @Test
-    void rejectsACitationThatWasNotRetrieved() {
-        StubChatModel model = new StubChatModel(VALID.replace("art. 75\"}", "art. 99\"}"), VALID);
-
-        service(model).answer("pergunta", "m");
-
-        assertThat(model.userText(1))
-            .contains("citation \"Brazilian Law 14.133/2021, art. 99\" is not in the documents provided");
-    }
-
-    @Test
-    void rejectsHighConfidenceWithoutCitations() {
-        StubChatModel model = new StubChatModel(CERTAIN_AND_UNCITED, VALID);
-
-        Answer answer = service(model).answer("pergunta", "m");
-
-        assertThat(answer.citations()).isNotEmpty();
-        assertThat(model.userText(1)).contains("confidence is HIGH but there are no citations");
     }
 
     private static AnswerService service(ChatModel model) {

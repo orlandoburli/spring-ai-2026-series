@@ -2,8 +2,6 @@ package br.com.orlandoburli.procurement.service;
 
 import java.util.List;
 
-import org.springframework.ai.chat.client.ResponseEntity;
-import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 
@@ -36,12 +34,8 @@ public class AnswerService {
         for (int attempt = 1; ; attempt++) {
             List<String> problems;
             try {
-                ResponseEntity<ChatResponse, Answer> reply =
-                        model.ask(prompt, modelName);
-                Answer answer = reply.entity();
-                problems = answer == null
-                    ? List.of("the reply was empty")
-                    : checker.problems(answer, reply.response());
+                Answer answer = model.ask(prompt, modelName);
+                problems = answer == null ? List.of("the reply was empty") : checker.problems(answer);
                 if (answer != null && problems.isEmpty()) {
                     return answer;
                 }

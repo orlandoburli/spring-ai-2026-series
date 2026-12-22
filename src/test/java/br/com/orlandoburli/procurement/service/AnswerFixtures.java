@@ -1,23 +1,12 @@
 package br.com.orlandoburli.procurement.service;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
-
-import java.util.List;
-import java.util.Map;
-
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
-import org.springframework.ai.document.Document;
-import org.springframework.ai.vectorstore.SearchRequest;
-import org.springframework.ai.vectorstore.VectorStore;
-import br.com.orlandoburli.procurement.config.ChatConfiguration;
 
-/** Replies and a client that always finds art. 75. */
+/** Replies and a client without advisors. */
 final class AnswerFixtures {
 
     static final String VALID = """
@@ -34,14 +23,7 @@ final class AnswerFixtures {
     private AnswerFixtures() {
     }
 
-    /** A ChatClient with the real retrieval advisor over a store that always finds art. 75. */
     static ChatClient client(ChatModel model) {
-        Document art75 = Document.builder()
-            .text("Art. 75. É dispensável a licitação:")
-            .metadata(Map.of("source", "law-14133", "article", 75))
-            .build();
-        VectorStore store = mock(VectorStore.class);
-        when(store.similaritySearch(any(SearchRequest.class))).thenReturn(List.of(art75));
-        return ChatClient.builder(model).defaultAdvisors(ChatConfiguration.retrieval(store)).build();
+        return ChatClient.builder(model).build();
     }
 }
