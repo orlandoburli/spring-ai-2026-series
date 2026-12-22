@@ -35,8 +35,7 @@ class ContractReaderTests {
             .containsEntry("source", "pncp")
             .containsEntry("state", "MT")
             .containsEntry("totalValue", 1234567.5)
-            .containsEntry("signedOn", "2026-11-03")
-            .containsEntry("signedOnDay", java.time.LocalDate.parse("2026-11-03").toEpochDay());
+            .containsEntry("signedOn", "2026-11-03");
     }
 
     @Test

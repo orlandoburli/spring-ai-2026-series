@@ -23,7 +23,6 @@
         <error-prone.version>2.53.0</error-prone.version>
         <nullaway.version>0.14.4</nullaway.version>
         <jsoup.version>1.24.1</jsoup.version>
-        <pdfbox.version>3.0.8</pdfbox.version>
     </properties>
 
     <dependencyManagement>
@@ -57,7 +56,7 @@
         </dependency>
         <dependency>
             <groupId>org.springframework.ai</groupId>
-            <artifactId>spring-ai-rag</artifactId>
+            <artifactId>spring-ai-vector-store-advisor</artifactId>
         </dependency>
         <dependency>
             <groupId>org.postgresql</groupId>
@@ -68,12 +67,6 @@
             <groupId>org.jsoup</groupId>
             <artifactId>jsoup</artifactId>
             <version>${jsoup.version}</version>
-        </dependency>
-        <!-- The yearly values decree is only published as a table in a PDF. -->
-        <dependency>
-            <groupId>org.apache.pdfbox</groupId>
-            <artifactId>pdfbox</artifactId>
-            <version>${pdfbox.version}</version>
         </dependency>
 
         <dependency>
@@ -90,7 +83,7 @@
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
             <!-- Error Prone runs only NullAway, and NullAway checks only @NullMarked code
-                 (the chat, ingest and rag packages). The JVM flags it needs are in .mvn/jvm.config. -->
+                 (the chat and ingest packages). The JVM flags it needs are in .mvn/jvm.config. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>

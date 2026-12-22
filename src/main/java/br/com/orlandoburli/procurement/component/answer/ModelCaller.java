@@ -1,11 +1,8 @@
 package br.com.orlandoburli.procurement.component.answer;
 
-
-import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.client.advisor.StructuredOutputValidationAdvisor;
 import org.springframework.ai.chat.client.ResponseEntity;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.context.annotation.Profile;
@@ -31,14 +28,9 @@ public class ModelCaller {
         this.chat = chat;
     }
 
-    public ResponseEntity<ChatResponse, Answer> ask(String question, @Nullable String feedback, String model) {
-        var request = chat.prompt();
-        if (feedback != null) {
-            // Sent apart from the question, so the search runs on the question alone.
-            request.messages(new SystemMessage(feedback));
-        }
-        return request
-            .user(question)
+    public ResponseEntity<ChatResponse, Answer> ask(String prompt, String model) {
+        return chat.prompt()
+            .user(prompt)
             .options(ChatOptions.builder().model(model))
             .advisors(schemaValidation)
             .call()

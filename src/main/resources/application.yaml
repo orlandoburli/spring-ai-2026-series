@@ -7,9 +7,6 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5433/procurement}
     username: ${DB_USER:procurement}
     password: ${DB_PASSWORD:procurement}
-    hikari:
-      # A filtered HNSW search keeps scanning until it has enough rows that pass the filter.
-      connection-init-sql: SET hnsw.iterative_scan = strict_order
   ai:
     # OpenCode serves many models behind one OpenAI-compatible API, so the app uses
     # Spring AI's OpenAI starter with a different base URL. Key: opencode.ai/console
@@ -46,43 +43,6 @@ assistant:
   models:
     default-model: ${OPENCODE_MODEL:deepseek-v4.1-flash}
     allowed: [deepseek-v4.1-flash, kimi-k3, qwen3.8-flash]
-
-procurement:
-  # The norms in the index. make law downloads each url to data/<file>; make ingest reads them.
-  # Chamber of Deputies pages: planalto.gov.br closes the connection of command-line tools.
-  norms:
-    items:
-      - id: law-14133
-        title: Lei 14.133/2021
-        type: LAW
-        file: norms/law-14133.htm
-        url: https://www2.camara.leg.br/legin/fed/lei/2021/lei-14133-1-abril-2021-791222-normaatualizada-pl.html
-      # Only the procurement chapter: the rest of this law is about taxes.
-      - id: cl-123-2006
-        title: Lei Complementar 123/2006
-        type: COMPLEMENTARY_LAW
-        file: norms/cl-123-2006.htm
-        url: https://www2.camara.leg.br/legin/fed/leicom/2006/leicomplementar-123-14-dezembro-2006-548099-normaatualizada-pl.html
-        articles:
-          from: 42
-          to: 49
-      - id: decree-11462-2023
-        title: Decreto 11.462/2023
-        type: DECREE
-        file: norms/decree-11462-2023.htm
-        url: https://www2.camara.leg.br/legin/fed/decret/2023/decreto-11462-31-marco-2023-793986-publicacaooriginal-167474-pe.html
-      # The amounts of the law updated for next year. A new decree comes every December.
-      - id: decree-12807-2025
-        title: Decreto 12.807/2025
-        type: DECREE
-        file: norms/decree-12807-2025.pdf
-        url: https://www2.camara.leg.br/legin/fed/decret/2025/decreto-12807-29-dezembro-2025-798615-anexo-pe.pdf
-        values-table: true
-  retrieval:
-    candidates: 20      # per search, and after fusing the two
-    top-k: 6            # documents that reach the prompt
-    rerank-chars: 1500  # of each candidate, sent to the reranker
-    reranker: llm       # or decision, when a DecisionModel bean exists
 
 # Ingestion job (runs only with the "ingest" profile)
 ingest:

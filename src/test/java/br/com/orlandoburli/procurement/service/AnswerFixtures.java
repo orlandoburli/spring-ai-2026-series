@@ -1,5 +1,9 @@
 package br.com.orlandoburli.procurement.service;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 import java.util.List;
 import java.util.Map;
 
@@ -9,14 +13,16 @@ import jakarta.validation.Validator;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.document.Document;
-import org.springframework.ai.rag.advisor.RetrievalAugmentationAdvisor;
+import org.springframework.ai.vectorstore.SearchRequest;
+import org.springframework.ai.vectorstore.VectorStore;
+import br.com.orlandoburli.procurement.config.ChatConfiguration;
 
 /** Replies and a client that always finds art. 75. */
 final class AnswerFixtures {
 
     static final String VALID = """
         {"text":"A licitação é dispensável nos casos do art. 75.",
-         "citations":[{"document":"Lei 14.133/2021","reference":"art. 75"}],
+         "citations":[{"document":"Brazilian Law 14.133/2021","reference":"art. 75"}],
          "confidence":"HIGH"}""";
 
     /** Matches the schema, but breaks a business rule: the text is blank. */
@@ -28,14 +34,14 @@ final class AnswerFixtures {
     private AnswerFixtures() {
     }
 
-    /** A ChatClient with the RAG advisor over a retriever that always finds art. 75. */
+    /** A ChatClient with the real retrieval advisor over a store that always finds art. 75. */
     static ChatClient client(ChatModel model) {
         Document art75 = Document.builder()
-            .text("Lei 14.133/2021\nArt. 75. É dispensável a licitação:")
-            .metadata(Map.of("source", "norm", "norm", "law-14133", "title", "Lei 14.133/2021", "article", 75))
+            .text("Art. 75. É dispensável a licitação:")
+            .metadata(Map.of("source", "law-14133", "article", 75))
             .build();
-        return ChatClient.builder(model)
-            .defaultAdvisors(RetrievalAugmentationAdvisor.builder().documentRetriever(query -> List.of(art75)).build())
-            .build();
+        VectorStore store = mock(VectorStore.class);
+        when(store.similaritySearch(any(SearchRequest.class))).thenReturn(List.of(art75));
+        return ChatClient.builder(model).defaultAdvisors(ChatConfiguration.retrieval(store)).build();
     }
 }

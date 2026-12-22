@@ -29,7 +29,7 @@ class AnswerValidationTests {
 
         Answer answer = service(model).answer("Quando é dispensável?", "kimi-k3");
 
-        assertThat(answer.citations()).containsExactly(new Citation("Lei 14.133/2021", "art. 75"));
+        assertThat(answer.citations()).containsExactly(new Citation("Brazilian Law 14.133/2021", "art. 75"));
         assertThat(answer.confidence()).isEqualTo(Confidence.HIGH);
         assertThat(model.prompts).singleElement().satisfies(prompt -> {
             OpenAiChatOptions options = (OpenAiChatOptions) prompt.getOptions();
@@ -53,9 +53,7 @@ class AnswerValidationTests {
 
         service(model).answer("pergunta", "m");
 
-        // The rules go in their own message: the search must run on the question alone.
-        assertThat(model.userText(1)).contains("Query: pergunta").doesNotContain("broke these rules");
-        assertThat(model.messages(1)).contains("Your previous answer broke these rules: text must not be blank");
+        assertThat(model.userText(1)).startsWith("pergunta").contains("Your previous answer broke these rules: text must not be blank");
     }
 
     @Test
@@ -64,8 +62,8 @@ class AnswerValidationTests {
 
         service(model).answer("pergunta", "m");
 
-        assertThat(model.messages(1))
-            .contains("citation \"Lei 14.133/2021, art. 99\" is not in the documents provided");
+        assertThat(model.userText(1))
+            .contains("citation \"Brazilian Law 14.133/2021, art. 99\" is not in the documents provided");
     }
 
     @Test
@@ -75,7 +73,7 @@ class AnswerValidationTests {
         Answer answer = service(model).answer("pergunta", "m");
 
         assertThat(answer.citations()).isNotEmpty();
-        assertThat(model.messages(1)).contains("confidence is HIGH but there are no citations");
+        assertThat(model.userText(1)).contains("confidence is HIGH but there are no citations");
     }
 
     private static AnswerService service(ChatModel model) {

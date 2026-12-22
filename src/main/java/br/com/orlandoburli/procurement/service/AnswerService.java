@@ -2,7 +2,6 @@ package br.com.orlandoburli.procurement.service;
 
 import java.util.List;
 
-import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.client.ResponseEntity;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.context.annotation.Profile;
@@ -33,12 +32,12 @@ public class AnswerService {
     }
 
     public Answer answer(String question, String modelName) {
-        @Nullable String feedback = null;
+        String prompt = question;
         for (int attempt = 1; ; attempt++) {
             List<String> problems;
             try {
                 ResponseEntity<ChatResponse, Answer> reply =
-                        model.ask(question, feedback, modelName);
+                        model.ask(prompt, modelName);
                 Answer answer = reply.entity();
                 problems = answer == null
                     ? List.of("the reply was empty")
@@ -53,7 +52,7 @@ public class AnswerService {
             if (attempt == MAX_ATTEMPTS) {
                 throw new InvalidAnswerException(problems);
             }
-            feedback = "Your previous answer broke these rules: "
+            prompt = question + "\n\nYour previous answer broke these rules: "
                 + String.join("; ", problems) + ". Answer again and fix them.";
         }
     }

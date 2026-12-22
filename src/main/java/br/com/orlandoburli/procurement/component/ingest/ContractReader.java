@@ -76,8 +76,6 @@ public class ContractReader {
         }
         if (c.signedOn() != null) {
             metadata.put("signedOn", c.signedOn().toString());
-            // Filters compare this number; comparing dates as text is fragile.
-            metadata.put("signedOnDay", c.signedOn().toEpochDay());
         }
 
         return Document.builder()

@@ -2,7 +2,7 @@ package br.com.orlandoburli.procurement.component.answer;
 
 import java.util.regex.Pattern;
 
-/** How contracts, norms and articles are written in documents and citations. */
+/** How contracts and articles are written in documents and citations. */
 final class CitationPatterns {
 
 
@@ -12,8 +12,6 @@ final class CitationPatterns {
     // "art. 75", "Art. 75, III", "artigo 44-A", "article 6º"
     static final Pattern REFERENCE = Pattern.compile("(?i)\\bart(?:\\.|igo|icle)?\\s*(\\d+(?:-[A-Z])?)");
 
-    // The part of a norm's title that names it, however the model writes the rest.
-    static final Pattern NORM_NUMBER = Pattern.compile("[\\d.]+/\\d{4}");
 
     private CitationPatterns() {
     }
