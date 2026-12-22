@@ -13,7 +13,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param baseUrl       PNCP public consultation API
  * @param from          first publication date to download (inclusive)
  * @param to            last publication date to download (inclusive)
- * @param cnpjOrgao     optional filter: only contracts of this agency (14 digits)
+ * @param agencyCnpj    optional filter: only contracts of this agency (14 digits)
  * @param pageSize      records per page; the API allows at most 500
  * @param outputDir     where the NDJSON files are written
  * @param maxAttempts   attempts per page before giving up
