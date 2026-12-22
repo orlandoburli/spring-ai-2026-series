@@ -5,7 +5,7 @@ Companion code for a 10-part Medium series by [Orlando Burli Junior](https://www
 Each article has a git tag. Check out a tag to get the code as it stood at the end of that part:
 
 ```bash
-git checkout part-02
+git checkout part-01
 ```
 
 | Part | Topic | Tag |
@@ -48,7 +48,7 @@ make clean                                    # also delete target/
 
 `make start` checks that `OPENCODE_API_KEY` is set, then runs `docker compose up --build -d app`. The first start builds the image and takes a few minutes. Use `make status` and `make logs` to see what is running.
 
-**Other providers.** The app uses Spring AI's OpenAI starter with OpenCode's base URL, so any OpenAI-compatible endpoint works (see the note on strict schemas in part 2): set `OPENCODE_BASE_URL` and `OPENCODE_MODEL` in `.env` (for example `https://api.openai.com/v1`, or a local Ollama at `http://host.docker.internal:11434/v1`).
+**Other providers.** The app uses Spring AI's OpenAI starter with OpenCode's base URL, so any OpenAI-compatible endpoint works: set `OPENCODE_BASE_URL` and `OPENCODE_MODEL` in `.env` (for example `https://api.openai.com/v1`, or a local Ollama at `http://host.docker.internal:11434/v1`).
 
 ## Local development
 
@@ -88,35 +88,20 @@ Set variables on the command line (`make start OPENCODE_MODEL=kimi-k3`) or in `.
 | `OPENCODE_MODEL` | `deepseek-v4.1-flash` | Compose and the app |
 | `OPENCODE_BASE_URL` | `https://opencode.ai/inference/openai/v1` | Compose and the app |
 | `BASE_URL` | `http://localhost:8080` | `make ask`, `make ask-json` |
-| `MODEL` | empty (the default model) | `make ask`, `make ask-json` |
 | `FROM`, `TO` | last 7 days | `make contracts` (`yyyy-MM-dd`) |
 | `CNPJ` | empty (all agencies) | `make contracts` |
 | `SERVICE` | `app` | `make logs` |
 
 Any chat model ID from the console's API tab works. The key stays in `.env`, which is in `.gitignore`.
 
-## Endpoints
+## Endpoints in part 1
 
 | Method and path | Returns |
 | --- | --- |
-| `GET /chat?q=...&model=...` | The answer streamed as server-sent events |
-| `GET /answer?q=...&model=...` | JSON with `text`, `citations`, `confidence` and an optional `caveat` |
+| `GET /chat?q=...` | The answer streamed as server-sent events |
+| `GET /answer?q=...` | JSON with `text` and `sources` fields |
 
-The model still answers from its training data, so some answers and citations will be wrong. Part 3 grounds them in the real documents.
-
-## Part 2: one ChatClient, many models, validated output
-
-**A model per request.** `model` is optional. It must be the default or one of `assistant.models.allowed` in `application.yaml` (`deepseek-v4.1-flash`, `kimi-k3`, `qwen3.8-flash`); anything else gets HTTP 400, so callers cannot choose a price you did not approve. The default follows `OPENCODE_MODEL`.
-
-```bash
-make ask-json Q="Quando a licitação é dispensável?" MODEL=kimi-k3
-```
-
-**Validated output.** `/answer` sends the JSON schema of the `Answer` record to the provider and then checks the reply twice: `StructuredOutputValidationAdvisor` checks its shape, and Bean Validation checks its content. Each layer retries once, telling the model what was wrong, so one question costs at most four calls. A reply that still fails gets HTTP 502. A long answer can take more than a minute, so `application.yaml` raises the client timeout to 5 minutes and lets the SDK repeat a failed request only once.
-
-**Null safety.** The `chat` package is `@NullMarked`, and Error Prone runs NullAway on it during compilation. The JVM flags Error Prone needs are in `.mvn/jvm.config`.
-
-With another provider, check that it accepts an optional field in a JSON schema. OpenAI's own models reject it in strict mode (HTTP 400 on `/answer`), because `caveat` is not listed as required.
+At this stage the model answers from its training data, so some answers will be wrong. Part 3 grounds it in the real documents.
 
 ## Project layout
 
@@ -124,7 +109,7 @@ With another provider, check that it accepts an optional field in a JSON schema.
 .
 ├── compose.yaml              # app and PNCP worker
 ├── Dockerfile                # multi-stage build on JDK 25
-├── mvnw, mvnw.cmd, .mvn/     # Maven wrapper and JVM flags
+├── mvnw, mvnw.cmd, .mvn/     # Maven wrapper
 ├── Makefile                  # every command; run `make` for help
 ├── src/main/java/.../chat    # chat endpoints
 ├── src/main/java/.../pncp    # PNCP contracts download worker
