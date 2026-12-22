@@ -7,10 +7,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import br.com.orlandoburli.procurement.exception.InvalidAnswerException;
-import br.com.orlandoburli.procurement.exception.InvalidDecisionsException;
 import br.com.orlandoburli.procurement.exception.InvalidSessionIdException;
-import br.com.orlandoburli.procurement.exception.PendingNotFoundException;
-import br.com.orlandoburli.procurement.exception.ToolLimitException;
 import br.com.orlandoburli.procurement.exception.UnknownModelException;
 
 /** The status of each error of the two endpoints. */
@@ -18,19 +15,13 @@ import br.com.orlandoburli.procurement.exception.UnknownModelException;
 @Profile("!worker")
 public class ApiExceptionHandler {
 
-    @ExceptionHandler({ UnknownModelException.class, InvalidSessionIdException.class,
-            InvalidDecisionsException.class })
+    @ExceptionHandler({ UnknownModelException.class, InvalidSessionIdException.class })
     public ProblemDetail badRequest(RuntimeException e) {
         return problem(HttpStatus.BAD_REQUEST, e);
     }
 
     @ExceptionHandler
-    public ProblemDetail pendingNotFound(PendingNotFoundException e) {
-        return problem(HttpStatus.NOT_FOUND, e);
-    }
-
-    @ExceptionHandler({ ToolLimitException.class, InvalidAnswerException.class })
-    public ProblemDetail badGateway(RuntimeException e) {
+    public ProblemDetail invalidAnswer(InvalidAnswerException e) {
         return problem(HttpStatus.BAD_GATEWAY, e);
     }
 

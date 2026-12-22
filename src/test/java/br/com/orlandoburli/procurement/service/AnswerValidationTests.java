@@ -36,9 +36,7 @@ class AnswerValidationTests {
         assertThat(model.prompts).singleElement().satisfies(prompt -> {
             OpenAiChatOptions options = (OpenAiChatOptions) prompt.getOptions();
             assertThat(options.getModel()).isEqualTo("kimi-k3");
-            // In the prompt, not as the provider's response format: see ModelCaller.
-            assertThat(options.getOutputSchema()).isNull();
-            assertThat(prompt.getUserMessage().getText()).contains("\"confidence\"");
+            assertThat(options.getOutputSchema()).contains("\"citations\"", "\"confidence\"");
         });
     }
 

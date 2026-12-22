@@ -48,7 +48,6 @@ public class ChatStreamService {
                 .user(question)
                 .options(ChatOptions.builder().model(model))
                 .advisors(memory.turns())
-                // Not for the history, which is read above: tool search indexes the tools by it.
                 .advisors(SessionAdvisors.session(sessionId))
                 .stream()
                 .content()

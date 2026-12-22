@@ -1,7 +1,5 @@
 package br.com.orlandoburli.procurement.service;
 
-import static org.mockito.Mockito.mock;
-
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -25,7 +23,7 @@ final class WebFixture {
     }
 
     static MockMvc mvc(ChatController chat, AnswerService answers, ModelProperties models) {
-        return mvc(chat, new AnswerController(answers, mock(DecisionService.class), models));
+        return mvc(chat, new AnswerController(answers, models));
     }
 
     static MockMvc mvc(Object... controllers) {

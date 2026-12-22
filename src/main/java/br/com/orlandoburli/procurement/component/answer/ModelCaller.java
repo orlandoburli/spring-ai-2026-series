@@ -1,28 +1,29 @@
 package br.com.orlandoburli.procurement.component.answer;
 
-import org.springframework.ai.chat.client.ChatClient.ChatClientRequestSpec;
-import org.springframework.ai.chat.client.ResponseEntity;
+import java.util.List;
+
+import org.jspecify.annotations.Nullable;
+import org.springframework.ai.session.advisor.SessionAdvisors;
 import org.springframework.ai.chat.client.advisor.StructuredOutputValidationAdvisor;
+import org.springframework.ai.chat.client.ResponseEntity;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.ChatOptions;
-import org.springframework.ai.session.advisor.SessionAdvisors;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import br.com.orlandoburli.procurement.component.chat.ConversationMemory;
-import br.com.orlandoburli.procurement.component.chat.TurnRecorder;
 import br.com.orlandoburli.procurement.model.chat.Answer;
-import br.com.orlandoburli.procurement.model.chat.QuestionTurn;
-import br.com.orlandoburli.procurement.model.chat.TurnLog;
-import br.com.orlandoburli.procurement.tool.RefreshTools;
 
 /** One call to the model for a structured answer, with its advisors. */
 @Component
 @Profile("!worker")
 public class ModelCaller {
 
+    private final ChatClient chat;
     private final ConversationMemory memory;
-    private final RefreshTools refresh;
 
     // Added per request, not as a default advisor: it does not support streaming, and
     // /chat uses the same ChatClient. Spring AI's default is three retries.
@@ -31,22 +32,24 @@ public class ModelCaller {
         .maxRepeatAttempts(1)
         .build();
 
-    public ModelCaller(ConversationMemory memory, RefreshTools refresh) {
+    public ModelCaller(ChatClient chat, ConversationMemory memory) {
+        this.chat = chat;
         this.memory = memory;
-        this.refresh = refresh;
     }
 
-    ResponseEntity<ChatResponse, Answer> ask(ChatClientRequestSpec request, QuestionTurn turn, TurnLog seen) {
+    ResponseEntity<ChatResponse, Answer> ask(String question, List<Message> history, @Nullable String feedback,
+            String model, String sessionId) {
+        var request = chat.prompt().messages(history);
+        if (feedback != null) {
+            // Sent apart from the question, so the search runs on the question alone.
+            request.messages(new SystemMessage(feedback));
+        }
         return request
-            .options(ChatOptions.builder().model(turn.model()))
-            // Only /answer can pause for a decision, so only it offers the refresh tool.
-            .tools(refresh)
-            .advisors(schemaValidation, memory.turns(), TurnRecorder.outsideTheLoop(), TurnRecorder.insideTheLoop())
-            .advisors(SessionAdvisors.session(turn.sessionId()))
-            .advisors(advisors -> advisors.param(TurnLog.KEY, seen))
+            .user(question)
+            .options(ChatOptions.builder().model(model))
+            .advisors(schemaValidation, memory.turns())
+            .advisors(SessionAdvisors.session(sessionId))
             .call()
-            // Not the provider's structured output: with tools in the request, the model behind
-            // it keeps calling them and never writes the JSON. The schema goes in the prompt.
-            .responseEntity(Answer.class);
+            .responseEntity(Answer.class, spec -> spec.useProviderStructuredOutput());
     }
 }

@@ -14,7 +14,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
     "spring.ai.openai.api-key=test",
     "spring.ai.vectorstore.type=none",
     "procurement.retrieval.full-text-schema=false",
-    "procurement.contracts.schema=false",
     "spring.autoconfigure.exclude=org.springframework.ai.model.session.jdbc.autoconfigure.JdbcSessionRepositoryAutoConfiguration"
 })
 @Import(NoDatabaseConfiguration.class)

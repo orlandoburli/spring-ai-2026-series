@@ -11,9 +11,6 @@ spring:
       # A filtered HNSW search keeps scanning until it has enough rows that pass the filter.
       connection-init-sql: SET hnsw.iterative_scan = strict_order
   ai:
-    tools:
-      limits:
-        max-total-tool-calls: 8     # per question; the default is 150
     session:
       time-to-live: 30d            # counted from the creation of the session
       repository:
@@ -59,9 +56,6 @@ assistant:
     allowed: [deepseek-v4.1-flash, kimi-k3, qwen3.8-flash]
 
 procurement:
-  tools:
-    # Sends the model one search tool instead of every definition. Worth it with many tools.
-    search: false
   # The norms in the index. make law downloads each url to data/<file>; make ingest reads them.
   # Chamber of Deputies pages: planalto.gov.br closes the connection of command-line tools.
   norms:
@@ -101,7 +95,6 @@ procurement:
 # Ingestion job (runs only with the "ingest" profile)
 ingest:
   data-dir: ${INGEST_DATA_DIR:./data}
-  backfill-only: ${INGEST_BACKFILL:false}
 
 # PNCP contracts download worker (runs only with the "worker" profile)
 pncp:

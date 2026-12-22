@@ -23,13 +23,7 @@ public record ConversationMemory(SessionService sessions, SessionTurnAdvisor tur
     }
 
     public void store(String sessionId, String question, String reply) {
-        store(sessionId, question, List.of(), reply);
-    }
-
-    /** The turn of an accepted answer: the question, the tool calls and results, the reply. */
-    public void store(String sessionId, String question, List<Message> toolExchange, String reply) {
         sessions.appendMessage(sessionId, new UserMessage(question));
-        toolExchange.forEach(message -> sessions.appendMessage(sessionId, message));
         sessions.appendMessage(sessionId, new AssistantMessage(reply));
     }
 }

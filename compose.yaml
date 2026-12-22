@@ -53,7 +53,6 @@ services:
       OPENCODE_EMBEDDING_MODEL: ${OPENCODE_EMBEDDING_MODEL:-bge-m3}
       DB_URL: jdbc:postgresql://postgres:5432/procurement
       INGEST_DATA_DIR: /data
-      INGEST_BACKFILL: ${INGEST_BACKFILL:-false}
     volumes:
       - ./data:/data:ro
     depends_on:

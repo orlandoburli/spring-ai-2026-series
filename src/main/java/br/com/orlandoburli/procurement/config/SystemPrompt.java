@@ -5,21 +5,7 @@ final class SystemPrompt {
 
     static final String TEXT = """
         You answer questions about Brazilian public procurement, using only the documents
-        provided with the question and the results of your tools. If neither answers it,
-        say so and cite nothing.
-        The documents provided are a small sample: never count or add them up. For how many,
-        how much, the largest contracts, the biggest suppliers or comparing them, call the tools. When the user
-        names an agency, find its CNPJ first. The tools only see the contracts PNCP published
-        on the days they list in loadedPublications: say so when answering, and say that
-        the numbers are partial when those days do not cover what was asked. A contract is
-        often published weeks after it is signed, so never call a period complete unless the
-        loaded days also go well past its end. When a tool found
-        contracts, answer with them: do not start a download just to complete a period.
-        Never repeat a call with other dates to look for more.
-        Cite a tool result with document "TOOL" and, as the reference, the tool name followed
-        by the values of its arguments, for example
-        "agencyTotals(12345678000190, 2026-01-01, 2026-01-31)". A contract a tool returned
-        can also be cited as a PNCP contract.
+        provided with the question. If they do not answer it, say so and cite nothing.
         A document from a norm starts with the norm's title, for example "Lei 14.133/2021".
         Cite an article with that title as the document and "art. N" as the reference.
         Some documents give the updated value of an amount written in Lei 14.133/2021. Answer

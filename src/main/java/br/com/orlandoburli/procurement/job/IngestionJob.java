@@ -28,10 +28,6 @@ public class IngestionJob implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) throws IOException {
-        if (props.backfillOnly()) {
-            contracts.backfill();
-            return;
-        }
         // The norms first: they are small, and a week of contracts takes a while.
         norms.ingest();
         contracts.ingest();

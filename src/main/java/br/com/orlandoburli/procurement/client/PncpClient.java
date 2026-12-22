@@ -38,29 +38,19 @@ public class PncpClient {
      *
      * @return the JSON body, or {@code null} when the API answers 204 (no contracts)
      */
-    @Nullable
-    public String contractsPage(LocalDate day, int page) {
-        return contractsPage(day, day, page, props.agencyCnpj());
-    }
-
-    /**
-     * One page of the contracts published from {@code from} to {@code to}, of one agency
-     * when a CNPJ is given. PNCP accepts up to a year in one request.
-     */
-    public @Nullable String contractsPage(LocalDate from, LocalDate to, int page, @Nullable String agencyCnpj) {
-        String days = from.equals(to) ? from.toString() : from + " to " + to;
+    public @Nullable String contractsPage(LocalDate day, int page) {
         Duration wait = props.backoff();
         for (int attempt = 1; ; attempt++) {
             try {
                 ResponseEntity<String> response = http.get()
                         .uri(uri -> {
                             uri.path("/v1/contratos")
-                                    .queryParam("dataInicial", PNCP_DATE.format(from))
-                                    .queryParam("dataFinal", PNCP_DATE.format(to))
+                                    .queryParam("dataInicial", PNCP_DATE.format(day))
+                                    .queryParam("dataFinal", PNCP_DATE.format(day))
                                     .queryParam("pagina", page)
                                     .queryParam("tamanhoPagina", props.pageSize());
-                            if (agencyCnpj != null && !agencyCnpj.isBlank()) {
-                                uri.queryParam("cnpjOrgao", agencyCnpj);
+                            if (props.agencyCnpj() != null && !props.agencyCnpj().isBlank()) {
+                                uri.queryParam("cnpjOrgao", props.agencyCnpj());
                             }
                             return uri.build();
                         })
@@ -75,10 +65,10 @@ public class PncpClient {
             catch (RestClientException ex) {
                 if (attempt >= props.maxAttempts()) {
                     throw new IllegalStateException(
-                            "PNCP request failed for %s page %d after %d attempts".formatted(days, page, attempt), ex);
+                            "PNCP request failed for %s page %d after %d attempts".formatted(day, page, attempt), ex);
                 }
                 log.warn("PNCP request failed for %s page %d (attempt %d/%d): %s. Retrying in %s"
-                        .formatted(days, page, attempt, props.maxAttempts(), ex.getMessage(), wait));
+                        .formatted(day, page, attempt, props.maxAttempts(), ex.getMessage(), wait));
                 sleep(wait);
                 wait = wait.multipliedBy(2);
             }

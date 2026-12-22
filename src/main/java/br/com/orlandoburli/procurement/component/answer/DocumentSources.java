@@ -1,5 +1,8 @@
 package br.com.orlandoburli.procurement.component.answer;
 
+import org.springframework.ai.rag.advisor.RetrievalAugmentationAdvisor;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.jspecify.annotations.Nullable;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -16,6 +19,12 @@ import br.com.orlandoburli.procurement.model.chat.RetrievedSources;
 @Component
 public class DocumentSources {
 
+    public RetrievedSources of(@Nullable ChatResponse response) {
+        List<Document> retrieved = response == null ? null
+            : response.getMetadata().get(RetrievalAugmentationAdvisor.DOCUMENT_CONTEXT);
+        return of(retrieved == null ? List.of() : retrieved);
+    }
+
     public RetrievedSources of(List<Document> documents) {
         Set<String> contracts = new HashSet<>();
         Map<String, Set<String>> norms = new HashMap<>();
@@ -27,7 +36,7 @@ public class DocumentSources {
                 addArticles(document, norms);
             }
         }
-        return new RetrievedSources(contracts, norms, Set.of());
+        return new RetrievedSources(contracts, norms);
     }
 
     private void addArticles(Document document, Map<String, Set<String>> norms) {

@@ -12,17 +12,8 @@ import br.com.orlandoburli.procurement.model.chat.RetrievedSources;
 @Component
 public class CitationMatcher {
 
-    /** The document name of a citation of a tool result. */
-    private static final String TOOL = "TOOL";
-
     public boolean matches(Citation citation, RetrievedSources sources) {
         String cited = citation.document() + " " + citation.reference();
-        if (citation.document().strip().equalsIgnoreCase(TOOL)) {
-            // However the model writes it, the name, identifiers and dates have to be there.
-            return sources.toolCalls().stream()
-                .anyMatch(call -> citation.reference().contains(call.name())
-                        && call.arguments().stream().allMatch(citation.reference()::contains));
-        }
         return sources.contracts().stream().anyMatch(cited::contains) || matchesArticles(citation, sources);
     }
 
