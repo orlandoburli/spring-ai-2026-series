@@ -15,22 +15,6 @@ public final class RagPrompts {
         Question: {query}
         Query:""";
 
-    public static final String COMPRESSION = """
-        Rewrite the follow-up question below as one question that can be understood without
-        the conversation, about Brazilian public procurement.
-        - Keep the language of the follow-up.
-        - Take from the conversation only what the follow-up leaves out: the subject, the norm,
-          the year, the place. Do not answer it.
-        - Keep every number, article, control number, state, amount and date exactly as written.
-        - If it already stands alone, reply with it unchanged.
-        Reply with the question only.
-
-        Conversation:
-        {history}
-
-        Follow-up: {query}
-        Question:""";
-
     private RagPrompts() {
     }
 }

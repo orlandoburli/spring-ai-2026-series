@@ -27,10 +27,8 @@ public class RagConfiguration {
             HybridDocumentRetriever retriever, DocumentPostProcessor reranker, AmountUpdates amounts) {
         ChatClient.Builder helper = QueryStages.helper(builder);
         return RetrievalAugmentationAdvisor.builder()
-            // A follow-up is completed first. The filters come before the rewrite, so they
-            // are read from the question as asked, not from the search terms.
-            .queryTransformers(QueryStages.compression(helper), new FilterExtractor(helper.clone(), norms),
-                    QueryStages.rewriter(helper))
+            // The filters come first, so they are read from the words the user typed.
+            .queryTransformers(new FilterExtractor(helper.clone(), norms), QueryStages.rewriter(helper))
             .queryExpander(QueryStages.expander(helper))
             .documentRetriever(retriever)
             .documentJoiner(new ConcatenationDocumentJoiner())

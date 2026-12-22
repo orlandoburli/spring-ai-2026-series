@@ -29,7 +29,7 @@ public class AnswerChecker {
         this.sources = sources;
     }
 
-    List<String> problems(Answer answer, @Nullable ChatResponse response) {
+    public List<String> problems(Answer answer, @Nullable ChatResponse response) {
         List<String> violations = validator.validate(answer).stream()
             .map(violation -> violation.getPropertyPath() + " " + violation.getMessage())
             .sorted()

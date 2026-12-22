@@ -9,11 +9,8 @@ import org.springframework.ai.document.Document;
 import org.springframework.ai.rag.generation.augmentation.ContextualQueryAugmenter;
 import org.springframework.ai.rag.preretrieval.query.expansion.MultiQueryExpander;
 import org.springframework.ai.rag.preretrieval.query.expansion.QueryExpander;
-import org.springframework.ai.rag.preretrieval.query.transformation.CompressionQueryTransformer;
-import org.springframework.ai.rag.preretrieval.query.transformation.QueryTransformer;
 import org.springframework.ai.rag.preretrieval.query.transformation.RewriteQueryTransformer;
 
-import br.com.orlandoburli.procurement.component.rag.FollowUpCompression;
 import br.com.orlandoburli.procurement.component.rag.RagPrompts;
 
 /** Builds the stages of the retrieval pipeline. */
@@ -25,13 +22,6 @@ public final class QueryStages {
     /** Temperature 0: the same question should be rewritten, expanded and ranked the same way. */
     public static ChatClient.Builder helper(ChatClient.Builder builder) {
         return builder.clone().defaultOptions(ChatOptions.builder().temperature(0.0));
-    }
-
-    public static QueryTransformer compression(ChatClient.Builder helper) {
-        return new FollowUpCompression(CompressionQueryTransformer.builder()
-            .chatClientBuilder(helper.clone())
-            .promptTemplate(new PromptTemplate(RagPrompts.COMPRESSION))
-            .build());
     }
 
     public static RewriteQueryTransformer rewriter(ChatClient.Builder helper) {

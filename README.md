@@ -13,7 +13,7 @@ git checkout part-03
 | 1 | [Spring AI in 2026, Part 1: What Changed and Why Java Teams Should Care](https://blog.orlandoburli.com.br/spring-ai-in-2026-what-changed-and-why-java-teams-should-care-5a40d0a3fa47) | `part-01` |
 | 2 | [Spring AI in 2026, Part 2: Foundations on Boot 4](https://blog.orlandoburli.com.br/foundations-on-boot-4-one-chatclient-many-models-validated-output-0a07def86274) | `part-02` |
 | 3 | [Spring AI in 2026, Part 3: Ingestion into pgvector](https://blog.orlandoburli.com.br/spring-ai-in-2026-part-3-ingestion-into-pgvector-a66dd979b8af) | `part-03` |
-| 4 | [Spring AI in 2026, Part 4: Modular RAG](https://blog.orlandoburli.com.br/spring-ai-in-2026-part-4-modular-rag-79594fa2c090) | `part-04` |
+| 4 | Modular RAG: query rewriting, multi-query, reranking (coming soon) | `part-04` |
 | 5 | Memory with the Session API | `part-05` |
 | 6 | Tools and the agentic loop | `part-06` |
 | 7 | Guardrails: prompt injection, off-topic questions and personal data | `part-07` |
@@ -50,15 +50,6 @@ make ask-json Q="Which law governs public procurement in Brazil?"
 make compare                                  # measure retrieval (needs Java 25, see part 4)
 make stop                                     # stop the app
 make clean                                    # also delete target/
-```
-
-**Follow-up questions.** The app remembers the conversation, and `make ask` and `make ask-json` keep its id in `.session`. These three questions run as one conversation:
-
-```bash
-make new-session
-make ask-json Q="Até quanto uma prefeitura pode comprar sem licitação em 2026?"
-make ask-json Q="E para obras?"
-make ask-json Q="Qual artigo da lei trata disso?"
 ```
 
 `make start` checks that `OPENCODE_API_KEY` is set, then runs `docker compose up --build -d app`, which also starts PostgreSQL with pgvector. The first start builds the image and takes a few minutes. Use `make status` and `make logs` to see what is running.
@@ -172,25 +163,6 @@ Coming from part 3, run `make law && make ingest`. The old law rows are replaced
 
 **Measuring it.** `make compare` runs the 20 questions of `src/test/resources/retrieval-questions.yaml` with the modules turned on one at a time. It needs Java 25, the API key and the database, and it makes paid calls. The contract questions expect contracts published from 2 to 6 November 2026.
 
-## Part 5: memory with the Session API
-
-**Conversations.** `/chat` and `/answer` take an optional `X-Session-Id` header and send it back, with a new id when the request had none. Each session is an event log in PostgreSQL (`AI_SESSION` and `AI_SESSION_EVENT`). Over HTTP:
-
-```bash
-curl -si -G localhost:8080/answer --data-urlencode "q=E para obras?" -H "X-Session-Id: my-conversation"
-```
-
-**Follow-ups.** When a session has earlier turns, one more model call rewrites "E para obras?" into a standalone question, using the last three turns, before the search.
-
-**One turn per question.** Both endpoints store the question and the reply together, once there is a reply: `/answer` when an answer passes validation, `/chat` when the stream completes. Retried attempts, 502 responses and streams that fail or are cancelled store nothing. Validation also rejects `HIGH` confidence with no citations, since a bad answer that passes becomes history for the next question.
-
-**Compaction and expiry.** Above `assistant.session.compact-after-turns` (20), the older turns become a summary and the newest `keep-turns` (10) stay as written. Sessions expire 30 days after they are created (`spring.ai.session.time-to-live`), and a daily job deletes them.
-
-**Before production.**
-- The app creates the session tables on startup (`initialize-schema: always`). Use a migration tool instead.
-- There is no authentication: whoever knows a session id can continue that conversation. Tie sessions to the signed-in user.
-- Requests of one session run one at a time, with a lock in memory. With more than one instance, route a session to the same instance or lock in the database.
-
 ## Project layout
 
 ```
@@ -199,7 +171,7 @@ curl -si -G localhost:8080/answer --data-urlencode "q=E para obras?" -H "X-Sessi
 ├── Dockerfile                # multi-stage build on JDK 25
 ├── mvnw, mvnw.cmd, .mvn/     # Maven wrapper and JVM flags
 ├── Makefile                  # every command; run `make` for help
-├── src/main/java/.../chat    # chat endpoints and conversation memory
+├── src/main/java/.../chat    # chat endpoints
 ├── src/main/java/.../ingest  # ingestion job
 ├── src/main/java/.../rag     # the retrieval pipeline
 ├── src/main/java/.../pncp    # PNCP contracts download worker

@@ -118,35 +118,17 @@ clean: ## Stop the stack, delete the vector database and the Maven build output
 	@echo "Removed containers, the vector database and target/. Downloads in data/ were kept."
 
 ##@ Ask the assistant
-# The conversation id is kept in .session, so each question follows the last one.
-SESSION_HEADER = -H "X-Session-Id: $$(cat .session 2>/dev/null)" -D .session.headers
-SAVE_SESSION   = id=$$(sed -n 's/^[Xx]-[Ss]ession-[Ii]d: *//p' .session.headers 2>/dev/null | tr -d '\r'); \
-                 if [ -n "$$id" ]; then echo "$$id" > .session; fi; rm -f .session.headers
-
-.PHONY: ask ask-json new-session
+.PHONY: ask ask-json
 ask: ## Stream an answer: make ask Q="your question"
 	@test -n "$(Q)" || { echo 'Usage: make ask Q="your question"' >&2; exit 2; }
-	@curl -sN -G "$(BASE_URL)/chat" $(SESSION_HEADER) --data-urlencode "q=$(Q)" $(if $(MODEL),--data-urlencode "model=$(MODEL)") | awk '/^\{/ { print } /^data:/ { sub(/^data: ?/, ""); if (n++) printf "\n"; printf "%s", $$0; fflush(); next } { n = 0 }'; echo; \
-	$(SAVE_SESSION)
+	@curl -sN -G "$(BASE_URL)/chat" --data-urlencode "q=$(Q)" $(if $(MODEL),--data-urlencode "model=$(MODEL)") | awk '/^\{/ { print } /^data:/ { sub(/^data: ?/, ""); if (n++) printf "\n"; printf "%s", $$0; fflush(); next } { n = 0 }'; echo
 
 ask-json: ## Get a structured JSON answer: make ask-json Q="your question"
 	@test -n "$(Q)" || { echo 'Usage: make ask-json Q="your question"' >&2; exit 2; }
-	@test -n "$(Q)" || { echo 'Usage: make ask-json Q="your question"' >&2; exit 2; }
-	@curl -s -G "$(BASE_URL)/answer" $(SESSION_HEADER) --data-urlencode "q=$(Q)" $(if $(MODEL),--data-urlencode "model=$(MODEL)"); echo; \
-	$(SAVE_SESSION)
-
-new-session: ## Start a new conversation
-	@rm -f .session
-	@echo "The next question starts a new conversation."
+	@curl -s -G "$(BASE_URL)/answer" --data-urlencode "q=$(Q)" $(if $(MODEL),--data-urlencode "model=$(MODEL)"); echo
 
 ##@ PNCP data
-	$(SAVE_SESSION)
 
-new-session: ## Start a new conversation
-	@rm -f .session
-	@echo "The next question starts a new conversation."
-
-##@ PNCP data
 .PHONY: contracts contracts-local
 contracts: ## Download PNCP contracts in Docker (FROM, TO, CNPJ optional) into data/pncp/contracts
 	@mkdir -p data/pncp

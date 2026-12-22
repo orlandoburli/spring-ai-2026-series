@@ -2,14 +2,12 @@ package br.com.orlandoburli.procurement.service;
 
 import static br.com.orlandoburli.procurement.service.AnswerFixtures.BLANK_TEXT;
 import static br.com.orlandoburli.procurement.service.AnswerFixtures.VALID;
-import static br.com.orlandoburli.procurement.service.AnswerFixtures.newSession;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
 
-import br.com.orlandoburli.procurement.component.chat.SessionLock;
 import br.com.orlandoburli.procurement.model.chat.Answer;
 import br.com.orlandoburli.procurement.model.chat.Citation;
 import br.com.orlandoburli.procurement.model.chat.Confidence;
@@ -29,7 +27,7 @@ class AnswerValidationTests {
     void returnsAValidAnswerAndSendsTheSchemaAndTheModel() {
         StubChatModel model = new StubChatModel(VALID);
 
-        Answer answer = AnswerServices.answer(service(model), "Quando é dispensável?", "kimi-k3", newSession());
+        Answer answer = service(model).answer("Quando é dispensável?", "kimi-k3");
 
         assertThat(answer.citations()).containsExactly(new Citation("Lei 14.133/2021", "art. 75"));
         assertThat(answer.confidence()).isEqualTo(Confidence.HIGH);
@@ -44,7 +42,7 @@ class AnswerValidationTests {
     void retriesAReplyThatDoesNotMatchTheSchema() {
         StubChatModel model = new StubChatModel(NO_CONFIDENCE, VALID);
 
-        service(model).answer("pergunta", "m", newSession());
+        service(model).answer("pergunta", "m");
 
         assertThat(model.userText(1)).contains("Output JSON validation failed", "confidence");
     }
@@ -53,7 +51,7 @@ class AnswerValidationTests {
     void tellsTheModelWhichRuleItBroke() {
         StubChatModel model = new StubChatModel(BLANK_TEXT, VALID);
 
-        service(model).answer("pergunta", "m", newSession());
+        service(model).answer("pergunta", "m");
 
         // The rules go in their own message: the search must run on the question alone.
         assertThat(model.userText(1)).contains("Query: pergunta").doesNotContain("broke these rules");
@@ -64,7 +62,7 @@ class AnswerValidationTests {
     void rejectsACitationThatWasNotRetrieved() {
         StubChatModel model = new StubChatModel(VALID.replace("art. 75\"}", "art. 99\"}"), VALID);
 
-        service(model).answer("pergunta", "m", newSession());
+        service(model).answer("pergunta", "m");
 
         assertThat(model.messages(1))
             .contains("citation \"Lei 14.133/2021, art. 99\" is not in the documents provided");
@@ -74,14 +72,13 @@ class AnswerValidationTests {
     void rejectsHighConfidenceWithoutCitations() {
         StubChatModel model = new StubChatModel(CERTAIN_AND_UNCITED, VALID);
 
-        Answer answer = AnswerServices.answer(service(model), "pergunta", "m", newSession());
+        Answer answer = service(model).answer("pergunta", "m");
 
         assertThat(answer.citations()).isNotEmpty();
         assertThat(model.messages(1)).contains("confidence is HIGH but there are no citations");
     }
 
     private static AnswerService service(ChatModel model) {
-        return AnswerServices.of(AnswerFixtures.client(model), AnswerFixtures.VALIDATOR,
-                AnswerFixtures.memory(AnswerFixtures.sessions()), new SessionLock());
+        return AnswerServices.of(AnswerFixtures.client(model), AnswerFixtures.VALIDATOR);
     }
 }

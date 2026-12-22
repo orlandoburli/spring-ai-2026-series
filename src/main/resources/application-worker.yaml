@@ -2,11 +2,6 @@
 spring:
   main:
     web-application-type: none
-  # No database here, so no conversation memory either.
-  autoconfigure:
-    exclude:
-      - org.springframework.ai.model.session.autoconfigure.SessionServiceAutoConfiguration
-      - org.springframework.ai.model.session.jdbc.autoconfigure.JdbcSessionRepositoryAutoConfiguration
   ai:
     # The worker only downloads files: no vector store, so no database either.
     vectorstore:

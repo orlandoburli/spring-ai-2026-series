@@ -7,7 +7,6 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import br.com.orlandoburli.procurement.exception.InvalidAnswerException;
-import br.com.orlandoburli.procurement.exception.InvalidSessionIdException;
 import br.com.orlandoburli.procurement.exception.UnknownModelException;
 
 /** The status of each error of the two endpoints. */
@@ -15,8 +14,8 @@ import br.com.orlandoburli.procurement.exception.UnknownModelException;
 @Profile("!worker")
 public class ApiExceptionHandler {
 
-    @ExceptionHandler({ UnknownModelException.class, InvalidSessionIdException.class })
-    public ProblemDetail badRequest(RuntimeException e) {
+    @ExceptionHandler
+    public ProblemDetail unknownModel(UnknownModelException e) {
         return problem(HttpStatus.BAD_REQUEST, e);
     }
 
