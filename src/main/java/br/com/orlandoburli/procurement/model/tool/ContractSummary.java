@@ -1,0 +1,10 @@
+package br.com.orlandoburli.procurement.model.tool;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+import org.jspecify.annotations.Nullable;
+
+public record ContractSummary(String controlNumber, @Nullable String supplier, @Nullable String supplierTaxId,
+        @Nullable String subject, @Nullable BigDecimal totalValue, @Nullable LocalDate signedOn) {
+}

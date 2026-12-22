@@ -63,7 +63,7 @@ services:
       - "host.docker.internal:host-gateway"
     restart: "no"
 
-  # One-shot job: downloads PNCP contracts into ./data/pncp/contratos.
+  # One-shot job: downloads PNCP contracts into ./data/pncp/contracts.
   # Not started by "docker compose up"; run it with: make contracts
   worker:
     build: .
@@ -73,7 +73,7 @@ services:
       SPRING_PROFILES_ACTIVE: worker
       PNCP_FROM: ${PNCP_FROM:-}
       PNCP_TO: ${PNCP_TO:-}
-      PNCP_CNPJ_ORGAO: ${PNCP_CNPJ_ORGAO:-}
+      PNCP_AGENCY_CNPJ: ${PNCP_AGENCY_CNPJ:-}
       PNCP_OUTPUT_DIR: /data/pncp
     volumes:
       - ./data:/data

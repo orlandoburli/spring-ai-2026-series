@@ -90,7 +90,7 @@ make contracts FROM=2026-11-01 TO=2026-11-07 CNPJ=<14-digit CNPJ>   # one agency
 make contracts-local FROM=2026-11-01 TO=2026-11-07   # Maven wrapper instead of Docker
 ```
 
-The worker writes one file per publication day to `data/pncp/contratos/YYYY-MM-DD.ndjson`, one contract per line, exactly as PNCP returns it (fields such as `numeroControlePNCP`, `orgaoEntidade`, `objetoContrato`, `nomeRazaoSocialFornecedor`, `valorGlobal`, `dataAssinatura`). It requests 500 records per page (the API maximum), retries failed pages with exponential backoff, and pauses between pages. Days that already have a file are skipped, so an interrupted run can be repeated with the same dates. `data/` is in `.gitignore`.
+The worker writes one file per publication day to `data/pncp/contracts/YYYY-MM-DD.ndjson`, one contract per line, exactly as PNCP returns it (fields such as `numeroControlePNCP`, `orgaoEntidade`, `objetoContrato`, `nomeRazaoSocialFornecedor`, `valorGlobal`, `dataAssinatura`). It requests 500 records per page (the API maximum), retries failed pages with exponential backoff, and pauses between pages. Days that already have a file are skipped, so an interrupted run can be repeated with the same dates. `data/` is in `.gitignore`.
 
 A single day across all of Brazil can hold thousands of contracts, so start with a short range or one agency's CNPJ.
 
@@ -119,7 +119,7 @@ Any chat model ID from the console's API tab works. The key stays in `.env`, whi
 | --- | --- |
 | `GET /chat?q=...&model=...` | The answer streamed as server-sent events |
 | `GET /answer?q=...&model=...` | JSON with `text`, `citations`, `confidence` and an optional `caveat`, or 202 when a tool call waits for a decision |
-| `POST /answer/pendentes/{id}/decisoes` | The same, once each waiting call is allowed or denied |
+| `POST /answer/pending/{id}/decisions` | The same, once each waiting call is allowed or denied |
 
 Both endpoints answer from the documents in pgvector. Run `make ingest` first: with an empty database the assistant says it has nothing to answer from.
 
@@ -142,7 +142,7 @@ Parts 2 to 5 send the schema as the provider's response format. With another pro
 **Two kinds of source.** Each line of the PNCP files becomes one document. A norm becomes one document per article (Brazilian Law 14.133/2021 has 194, plus 44-A and 184-A), without revoked wording.
 
 ```bash
-make law        # data/normas/
+make law        # data/norms/
 make ingest     # prints how many documents each file produced
 make ingest     # again: every file is skipped
 ```
@@ -195,16 +195,16 @@ curl -si -G localhost:8080/answer --data-urlencode "q=E para obras?" -H "X-Sessi
 
 ## Part 6: tools and the agentic loop
 
-Retrieval finds passages; it cannot count or add. For those questions the model calls tools, which run parameterized SQL over a `contrato` table that ingestion now fills, one row per contract.
+Retrieval finds passages; it cannot count or add. For those questions the model calls tools, which run parameterized SQL over a `contract` table that ingestion now fills, one row per contract.
 
 | Tool | What it does |
 | --- | --- |
-| `buscarOrgaos` | finds an agency's CNPJ by name |
-| `totaisDoOrgao` | count, total and median value of a period of at most 12 months |
-| `maioresContratos` | the largest contracts of a period |
-| `maioresFornecedores` | suppliers ranked by the total value of a period |
-| `compararFornecedores` | two suppliers side by side |
-| `atualizarDadosDoOrgao` | downloads an agency's contracts from PNCP and ingests them; waits for your decision |
+| `findAgencies` | finds an agency's CNPJ by name |
+| `agencyTotals` | count, total and median value of a period of at most 12 months |
+| `largestContracts` | the largest contracts of a period |
+| `topSuppliers` | suppliers ranked by the total value of a period |
+| `compareSuppliers` | two suppliers side by side |
+| `refreshAgencyData` | downloads an agency's contracts from PNCP and ingests them; waits for your decision |
 
 ```bash
 make start
@@ -212,7 +212,7 @@ make backfill   # fills the table from the files already in data/, without embed
 make ask-json Q="Quantos contratos a prefeitura de Cuiabá assinou em novembro de 2026, e qual o valor total?"
 make ask-json Q="Compare os dois maiores fornecedores da prefeitura de Cuiabá nesse período."
 make ask-json Q="Baixe os contratos da prefeitura de Sinop de outubro de 2026."   # HTTP 202
-make decide ID=<pendente> ALLOW=true    # or ALLOW=false MSG="why not"
+make decide ID=<pendingId> ALLOW=true    # or ALLOW=false MSG="why not"
 ```
 
 The numbers depend on the days you downloaded: the model is told which publication days are loaded and says when the answer is partial. A contract is often published weeks after it is signed.

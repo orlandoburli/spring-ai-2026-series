@@ -66,30 +66,30 @@ procurement:
   # Chamber of Deputies pages: planalto.gov.br closes the connection of command-line tools.
   norms:
     items:
-      - id: lei-14133
+      - id: law-14133
         title: Lei 14.133/2021
-        type: LEI
-        file: normas/lei-14133.htm
+        type: LAW
+        file: norms/law-14133.htm
         url: https://www2.camara.leg.br/legin/fed/lei/2021/lei-14133-1-abril-2021-791222-normaatualizada-pl.html
       # Only the procurement chapter: the rest of this law is about taxes.
-      - id: lc-123-2006
+      - id: cl-123-2006
         title: Lei Complementar 123/2006
-        type: LEI_COMPLEMENTAR
-        file: normas/lc-123-2006.htm
+        type: COMPLEMENTARY_LAW
+        file: norms/cl-123-2006.htm
         url: https://www2.camara.leg.br/legin/fed/leicom/2006/leicomplementar-123-14-dezembro-2006-548099-normaatualizada-pl.html
         articles:
           from: 42
           to: 49
-      - id: decreto-11462-2023
+      - id: decree-11462-2023
         title: Decreto 11.462/2023
-        type: DECRETO
-        file: normas/decreto-11462-2023.htm
+        type: DECREE
+        file: norms/decree-11462-2023.htm
         url: https://www2.camara.leg.br/legin/fed/decret/2023/decreto-11462-31-marco-2023-793986-publicacaooriginal-167474-pe.html
       # The amounts of the law updated for next year. A new decree comes every December.
-      - id: decreto-12807-2025
+      - id: decree-12807-2025
         title: Decreto 12.807/2025
-        type: DECRETO
-        file: normas/decreto-12807-2025.pdf
+        type: DECREE
+        file: norms/decree-12807-2025.pdf
         url: https://www2.camara.leg.br/legin/fed/decret/2025/decreto-12807-29-dezembro-2025-798615-anexo-pe.pdf
         values-table: true
   retrieval:
@@ -108,7 +108,7 @@ pncp:
   base-url: https://pncp.gov.br/api/consulta
   from: ${PNCP_FROM:}            # yyyy-MM-dd; default: 7 days before "to"
   to: ${PNCP_TO:}                # yyyy-MM-dd; default: yesterday
-  cnpj-orgao: ${PNCP_CNPJ_ORGAO:}  # optional: only one agency's contracts
+  agency-cnpj: ${PNCP_AGENCY_CNPJ:}  # optional: only one agency's contracts
   page-size: 500                 # API maximum
   output-dir: ${PNCP_OUTPUT_DIR:./data/pncp}
   max-attempts: 5

@@ -5,31 +5,31 @@
 # (make contracts FROM=2026-11-02 TO=2026-11-06 && make ingest), or edit the expected numbers.
 - kind: plain
   question: 'O que é pregão eletrônico?'
-  expected: ["lei-14133/art-6", "lei-14133/art-29"]
+  expected: ["law-14133/art-6", "law-14133/art-29"]
 - kind: plain
   question: 'Quais são as modalidades de licitação?'
-  expected: ["lei-14133/art-28"]
+  expected: ["law-14133/art-28"]
 - kind: plain
   question: 'Quanto tempo pode durar um contrato de serviços contínuos?'
-  expected: ["lei-14133/art-106", "lei-14133/art-107"]
+  expected: ["law-14133/art-106", "law-14133/art-107"]
 - kind: plain
   question: 'Que punições um fornecedor pode receber?'
-  expected: ["lei-14133/art-156"]
+  expected: ["law-14133/art-156"]
 - kind: words
   question: 'Posso comprar sem licitação até quanto?'
-  expected: ["lei-14133/art-75", "decreto-12807-2025/art. 75, caput, inciso II"]
+  expected: ["law-14133/art-75", "decree-12807-2025/art. 75, caput, inciso II"]
 - kind: words
   question: 'Empresa pequena leva alguma vantagem quando empata com uma grande?'
-  expected: ["lc-123-2006/art-44", "lc-123-2006/art-45"]
+  expected: ["cl-123-2006/art-44", "cl-123-2006/art-45"]
 - kind: words
   question: 'A microempresa com certidão fiscal vencida pode participar?'
-  expected: ["lc-123-2006/art-42", "lc-123-2006/art-43"]
+  expected: ["cl-123-2006/art-42", "cl-123-2006/art-43"]
 - kind: words
   question: 'Dá para contratar direto um artista famoso?'
-  expected: ["lei-14133/art-74"]
+  expected: ["law-14133/art-74"]
 - kind: words
   question: 'O fornecedor atrasou a entrega, o que a prefeitura pode fazer?'
-  expected: ["lei-14133/art-162", "lei-14133/art-156"]
+  expected: ["law-14133/art-162", "law-14133/art-156"]
 - kind: conditions
   question: 'Contratos de transporte escolar em Mato Grosso acima de R$ 1 milhão'
   expected: ["pncp/24772246000140-2-000168/2026"]
@@ -41,10 +41,10 @@
   expected: ["pncp/82804212000196-2-000994/2026"]
 - kind: exact
   question: 'O que diz o art. 75?'
-  expected: ["lei-14133/art-75"]
+  expected: ["law-14133/art-75"]
 - kind: exact
   question: 'O que diz o artigo 44-A?'
-  expected: ["lei-14133/art-44-A"]
+  expected: ["law-14133/art-44-A"]
 - kind: exact
   question: 'De quanto é o contrato 00145789000179-2-001067/2026?'
   expected: ["pncp/00145789000179-2-001067/2026"]
@@ -53,13 +53,13 @@
   expected: ["pncp/82804212000196-2-000994/2026"]
 - kind: two norms
   question: 'Por quanto tempo vale uma ata de registro de preços?'
-  expected: ["lei-14133/art-84", "decreto-11462-2023/art-22"]
+  expected: ["law-14133/art-84", "decree-11462-2023/art-22"]
 - kind: two norms
   question: 'Um órgão que não participou pode aderir à ata de registro de preços?'
-  expected: ["lei-14133/art-86", "decreto-11462-2023/art-31", "decreto-11462-2023/art-32"]
+  expected: ["law-14133/art-86", "decree-11462-2023/art-31", "decree-11462-2023/art-32"]
 - kind: two norms
   question: 'Até quanto posso contratar uma obra sem licitação em 2026?'
-  expected: ["decreto-12807-2025/art. 75, caput, inciso I"]
+  expected: ["decree-12807-2025/art. 75, caput, inciso I"]
 - kind: two norms
   question: 'Pode haver licitação só para microempresas? Até que valor?'
-  expected: ["lc-123-2006/art-48"]
+  expected: ["cl-123-2006/art-48"]

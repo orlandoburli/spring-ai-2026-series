@@ -141,15 +141,15 @@ ask-json: ## Get a structured JSON answer: make ask-json Q="your question"
 	$(SAVE_SESSION)
 
 decide: ## Decide what the last ask-json paused on: make decide ID=... ALLOW=true|false
-	@test -n "$(ID)" -a -n "$(filter true false,$(ALLOW))" || { echo 'Usage: make decide ID=<pendente> ALLOW=true|false [MSG="why"]' >&2; exit 2; }
-	@why=""; if [ -n "$(MSG)" ]; then why=",\"mensagem\":\"$(MSG)\""; fi; \
+	@test -n "$(ID)" -a -n "$(filter true false,$(ALLOW))" || { echo 'Usage: make decide ID=<pendingId> ALLOW=true|false [MSG="why"]' >&2; exit 2; }
+	@why=""; if [ -n "$(MSG)" ]; then why=",\"message\":\"$(MSG)\""; fi; \
 	decisions=""; \
-	for key in $$(grep -o '"chave":"[^"]*"' .answer.json 2>/dev/null | cut -d'"' -f4); do \
-	  decisions="$$decisions$${decisions:+,}{\"chave\":\"$$key\",\"permitir\":$(ALLOW)$$why}"; \
+	for key in $$(grep -o '"key":"[^"]*"' .answer.json 2>/dev/null | cut -d'"' -f4); do \
+	  decisions="$$decisions$${decisions:+,}{\"key\":\"$$key\",\"allow\":$(ALLOW)$$why}"; \
 	done; \
 	test -n "$$decisions" || { echo 'The last ask-json did not pause on a tool call.' >&2; exit 2; }; \
-	curl -s -X POST "$(BASE_URL)/answer/pendentes/$(ID)/decisoes" -H 'Content-Type: application/json' \
-	  -d "{\"decisoes\":[$$decisions]}" -D .session.headers -o .answer.json -w 'HTTP %{http_code}\n'; \
+	curl -s -X POST "$(BASE_URL)/answer/pending/$(ID)/decisions" -H 'Content-Type: application/json' \
+	  -d "{\"decisions\":[$$decisions]}" -D .session.headers -o .answer.json -w 'HTTP %{http_code}\n'; \
 	cat .answer.json; echo; \
 	$(SAVE_SESSION)
 
@@ -159,21 +159,21 @@ new-session: ## Start a new conversation
 
 ##@ PNCP data
 .PHONY: contracts contracts-local
-contracts: ## Download PNCP contracts in Docker (FROM, TO, CNPJ optional) into data/pncp/contratos
+contracts: ## Download PNCP contracts in Docker (FROM, TO, CNPJ optional) into data/pncp/contracts
 	@mkdir -p data/pncp
-	@PNCP_FROM="$(FROM)" PNCP_TO="$(TO)" PNCP_CNPJ_ORGAO="$(CNPJ)" \
+	@PNCP_FROM="$(FROM)" PNCP_TO="$(TO)" PNCP_AGENCY_CNPJ="$(CNPJ)" \
 	  $(COMPOSE) --profile worker run --rm --build worker
-	@echo "Latest files in data/pncp/contratos:"; ls -1 data/pncp/contratos | tail -n 10
+	@echo "Latest files in data/pncp/contracts:"; ls -1 data/pncp/contracts | tail -n 10
 
 contracts-local: ## Same as contracts, but runs with the Maven wrapper (requires Java 25)
 	@mkdir -p data/pncp
-	@PNCP_FROM="$(FROM)" PNCP_TO="$(TO)" PNCP_CNPJ_ORGAO="$(CNPJ)" PNCP_OUTPUT_DIR=./data/pncp \
+	@PNCP_FROM="$(FROM)" PNCP_TO="$(TO)" PNCP_AGENCY_CNPJ="$(CNPJ)" PNCP_OUTPUT_DIR=./data/pncp \
 	  $(MVNW) -q spring-boot:run -Dspring-boot.run.profiles=worker
 
 ##@ Ingestion
 .PHONY: law ingest ingest-local db
-law: ## Download every norm listed in application.yaml into data/normas
-	@mkdir -p data/normas
+law: ## Download every norm listed in application.yaml into data/norms
+	@mkdir -p data/norms
 	@awk '$$1 == "file:" { file = $$2 } $$1 == "url:" && file != "" { print file, $$2; file = "" }' \
 	  src/main/resources/application.yaml | { failed=0; while read -r file url; do \
 	    if curl -fsSL --max-time 90 -A procurement-assistant -o "data/$$file.tmp" "$$url"; then \
@@ -195,7 +195,7 @@ ingest-local: key db ## Same as ingest, but runs with the Maven wrapper (require
 	@DB_URL=jdbc:postgresql://localhost:$(DB_PORT)/procurement $(MVNW) -q spring-boot:run -Dspring-boot.run.profiles=ingest
 
 .PHONY: backfill
-backfill: ## Fill the contrato table from the files in data/, without embedding anything
+backfill: ## Fill the contract table from the files in data/, without embedding anything
 	@INGEST_BACKFILL=true OPENCODE_API_KEY=$${OPENCODE_API_KEY:-unused} \
 	  $(COMPOSE) --profile ingest run --rm --build ingest
 
