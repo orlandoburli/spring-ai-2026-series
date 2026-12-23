@@ -11,6 +11,7 @@ import br.com.orlandoburli.procurement.component.answer.AnswerChecker;
 import br.com.orlandoburli.procurement.component.answer.AnswerLoop;
 import br.com.orlandoburli.procurement.component.answer.CitationMatcher;
 import br.com.orlandoburli.procurement.component.answer.DocumentSources;
+import br.com.orlandoburli.procurement.component.answer.EarlierToolCitations;
 import br.com.orlandoburli.procurement.component.answer.ModelCaller;
 import br.com.orlandoburli.procurement.component.answer.PauseHandler;
 import br.com.orlandoburli.procurement.component.answer.PausedCallExecutor;
@@ -34,7 +35,8 @@ final class AnswerServices {
             RefreshTools refresh) {
         return new AnswerLoop(new ModelCaller(memory, refresh),
                 new AnswerChecker(validator, new CitationMatcher()), new ToolLoopInspector(),
-                new PauseHandler(pending), new ToolSources(), memory);
+                new PauseHandler(pending), new ToolSources(), memory,
+                new EarlierToolCitations(new CitationMatcher(), new ToolSources()));
     }
 
     /** A service for tests that never pause on a tool call. */

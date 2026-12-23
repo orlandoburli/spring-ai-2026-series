@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import br.com.orlandoburli.procurement.model.chat.Answer;
+import br.com.orlandoburli.procurement.model.chat.Citation;
 import br.com.orlandoburli.procurement.model.chat.Confidence;
 import br.com.orlandoburli.procurement.model.chat.RetrievedSources;
 
@@ -44,8 +45,17 @@ public class AnswerChecker {
         }
         return answer.citations().stream()
             .filter(citation -> !citations.matches(citation, sources))
-            .map(citation -> "citation \"%s, %s\" is not in the documents provided"
-                .formatted(citation.document(), citation.reference()))
+            .map(AnswerChecker::unknown)
             .toList();
+    }
+
+    /** The reason goes back to the model, so for a tool it also says how to fix it. */
+    private static String unknown(Citation citation) {
+        String problem = "citation \"%s, %s\" is not in the documents provided"
+            .formatted(citation.document(), citation.reference());
+        return citation.document().strip().equalsIgnoreCase("TOOL")
+                ? problem + " (a tool can be cited only if you call it for this question: call it, "
+                        + "or remove the citation and set confidence to LOW)"
+                : problem;
     }
 }

@@ -16,6 +16,9 @@ final class SystemPrompt {
         loaded days also go well past its end. When a tool found
         contracts, answer with them: do not start a download just to complete a period.
         Never repeat a call with other dates to look for more.
+        A tool result from an earlier turn of the conversation is history: never cite it. To
+        rely on it, call the tool again. When the user asks to download or update data, call
+        refreshAgencyData, even if an earlier turn already did.
         Cite a tool result with document "TOOL" and, as the reference, the tool name followed
         by the values of its arguments, for example
         "agencyTotals(12345678000190, 2026-01-01, 2026-01-31)". A contract a tool returned

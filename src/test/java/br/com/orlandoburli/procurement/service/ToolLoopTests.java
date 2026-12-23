@@ -12,8 +12,10 @@ import org.springframework.ai.model.tool.ToolCallingManager;
 
 import br.com.orlandoburli.procurement.exception.InvalidAnswerException;
 import br.com.orlandoburli.procurement.exception.ToolLimitException;
+import br.com.orlandoburli.procurement.model.chat.Answer;
 import br.com.orlandoburli.procurement.model.chat.AnswerOutcome;
 import br.com.orlandoburli.procurement.model.chat.Answered;
+import br.com.orlandoburli.procurement.model.chat.Confidence;
 
 /** The tool loop, with a stub model. */
 class ToolLoopTests {
@@ -50,6 +52,20 @@ class ToolLoopTests {
             .answer("Quantos?", "m", "s1"))
             .isInstanceOf(InvalidAnswerException.class)
             .hasMessageContaining("is not in the documents provided");
+    }
+
+    @Test
+    void removesACitationOfAToolCalledInAnEarlierTurn() {
+        ScriptedChatModel model = new ScriptedChatModel(call("agencyTotals", PERIOD), new AssistantMessage(COUNTED),
+                new AssistantMessage(COUNTED), new AssistantMessage(COUNTED));
+        AnswerService service = app.service(model, ToolCallingManager.builder().build());
+        service.answer("Quantos?", "m", "s1");
+
+        Answer repeated = ((Answered) service.answer("Quantos?", "m", "s1")).answer();
+
+        assertThat(repeated.citations()).isEmpty();
+        assertThat(repeated.confidence()).isEqualTo(Confidence.LOW);
+        assertThat(model.prompts).hasSize(4);
     }
 
     @Test

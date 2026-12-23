@@ -38,15 +38,17 @@ public class AnswerLoop {
     private final PauseHandler pauses;
     private final ToolSources toolSources;
     private final ConversationMemory memory;
+    private final EarlierToolCitations earlier;
 
     public AnswerLoop(ModelCaller model, AnswerChecker checker, ToolLoopInspector inspector, PauseHandler pauses,
-            ToolSources toolSources, ConversationMemory memory) {
+            ToolSources toolSources, ConversationMemory memory, EarlierToolCitations earlier) {
         this.model = model;
         this.checker = checker;
         this.inspector = inspector;
         this.pauses = pauses;
         this.toolSources = toolSources;
         this.memory = memory;
+        this.earlier = earlier;
     }
 
     public AnswerOutcome run(QuestionTurn turn, Function<@Nullable String, ChatClientRequestSpec> requests,
@@ -66,6 +68,11 @@ public class AnswerLoop {
             List<String> problems = answer == null
                 ? List.of("the reply was not JSON matching the schema")
                 : checker.problems(answer, () -> toolSources.add(retrieved.apply(seen), seen.toolExchange()));
+            if (answer != null && !problems.isEmpty() && attempt == MAX_ATTEMPTS) {
+                RetrievedSources sources = toolSources.add(retrieved.apply(seen), seen.toolExchange());
+                answer = earlier.remove(answer, sources, seen.prompt());
+                problems = checker.problems(answer, () -> sources);
+            }
             if (answer != null && problems.isEmpty()) {
                 memory.store(turn.sessionId(), turn.question(), seen.toolExchange(), answer.text());
                 return new Answered(turn.sessionId(), answer);
