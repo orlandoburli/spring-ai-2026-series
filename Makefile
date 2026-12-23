@@ -134,7 +134,7 @@ ask: ## Stream an answer: make ask Q="your question"
 
 ask-json: ## Get a structured JSON answer: make ask-json Q="your question"
 	@test -n "$(Q)" || { echo 'Usage: make ask-json Q="your question"' >&2; exit 2; }
-	@curl -s -G "$(BASE_URL)/answer" $(SESSION_HEADER) --data-urlencode "q=$(Q)" $(if $(MODEL),--data-urlencode "model=$(MODEL)") -o .answer.json -w 'HTTP %{http_code}\n'; \
+	@curl -s -G "$(BASE_URL)/answer" $(SESSION_HEADER) --data-urlencode "q=$(Q)" $(if $(MODEL),--data-urlencode "model=$(MODEL)") -o .answer.json -w '%{stderr}HTTP %{http_code}\n'; \
 	cat .answer.json; echo; \
 	$(SAVE_SESSION)
 
@@ -153,7 +153,7 @@ send-decision:
 	done; \
 	test -n "$$decisions" || { echo 'The last ask-json did not pause on a tool call.' >&2; exit 2; }; \
 	curl -s -X POST "$(BASE_URL)/answer/pending/$(ID)/decisions" -H 'Content-Type: application/json' \
-	  -d "{\"decisions\":[$$decisions]}" -D .session.headers -o .answer.json -w 'HTTP %{http_code}\n'; \
+	  -d "{\"decisions\":[$$decisions]}" -D .session.headers -o .answer.json -w '%{stderr}HTTP %{http_code}\n'; \
 	cat .answer.json; echo; \
 	$(SAVE_SESSION)
 
