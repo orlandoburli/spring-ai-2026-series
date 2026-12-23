@@ -212,7 +212,7 @@ make backfill   # fills the table from the files already in data/, without embed
 make ask-json Q="Quantos contratos a prefeitura de Cuiabá assinou em novembro de 2026, e qual o valor total?"
 make ask-json Q="Compare os dois maiores fornecedores da prefeitura de Cuiabá nesse período."
 make ask-json Q="Baixe os contratos da prefeitura de Sinop de outubro de 2026."   # HTTP 202
-make decide ID=<pendingId> ALLOW=true    # or ALLOW=false MSG="why not"
+make approve ID=<pendingId>             # or: make deny ID=<pendingId> MSG="why not"
 ```
 
 The numbers depend on the days you downloaded: the model is told which publication days are loaded and says when the answer is partial. A contract is often published weeks after it is signed.

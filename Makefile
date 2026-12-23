@@ -14,8 +14,7 @@ OPENCODE_MODEL ?= deepseek-v4.1-flash  ## Chat model ID from the OpenCode consol
 BASE_URL     ?= http://localhost:8080   ## Where `make ask` sends questions
 Q            ?=                         ## Question for `make ask` / `make ask-json`
 MODEL        ?=                         ## Model for one question, from the allowed list (empty: the default)
-ID           ?=                         ## Pending id of a paused question, for `make decide`
-ALLOW        ?=                         ## true or false, for `make decide`
+ID           ?=                         ## Pending id of a paused question, for `make approve` and `make deny`
 MSG          ?=                         ## Why a call is denied; the model reads it
 FROM         ?=                         ## First publication date for `make contracts` (yyyy-MM-dd; default: 7 days before TO)
 TO           ?=                         ## Last publication date for `make contracts` (yyyy-MM-dd; default: yesterday)
@@ -30,7 +29,6 @@ override BASE_URL     := $(strip $(BASE_URL))
 override Q            := $(strip $(Q))
 override MODEL        := $(strip $(MODEL))
 override ID           := $(strip $(ID))
-override ALLOW        := $(strip $(ALLOW))
 override FROM         := $(strip $(FROM))
 override TO           := $(strip $(TO))
 override CNPJ         := $(strip $(CNPJ))
@@ -128,7 +126,7 @@ SESSION_HEADER = -H "X-Session-Id: $$(cat .session 2>/dev/null)" -D .session.hea
 SAVE_SESSION   = id=$$(sed -n 's/^[Xx]-[Ss]ession-[Ii]d: *//p' .session.headers 2>/dev/null | tr -d '\r'); \
                  if [ -n "$$id" ]; then echo "$$id" > .session; fi; rm -f .session.headers
 
-.PHONY: ask ask-json new-session
+.PHONY: ask ask-json new-session approve deny send-decision
 ask: ## Stream an answer: make ask Q="your question"
 	@test -n "$(Q)" || { echo 'Usage: make ask Q="your question"' >&2; exit 2; }
 	@curl -sN -G "$(BASE_URL)/chat" $(SESSION_HEADER) --data-urlencode "q=$(Q)" $(if $(MODEL),--data-urlencode "model=$(MODEL)") | awk '/^\{/ { print } /^data:/ { sub(/^data: ?/, ""); if (n++) printf "\n"; printf "%s", $$0; fflush(); next } { n = 0 }'; echo; \
@@ -140,8 +138,14 @@ ask-json: ## Get a structured JSON answer: make ask-json Q="your question"
 	cat .answer.json; echo; \
 	$(SAVE_SESSION)
 
-decide: ## Decide what the last ask-json paused on: make decide ID=... ALLOW=true|false
-	@test -n "$(ID)" -a -n "$(filter true false,$(ALLOW))" || { echo 'Usage: make decide ID=<pendingId> ALLOW=true|false [MSG="why"]' >&2; exit 2; }
+approve: ## Run what the last ask-json paused on: make approve ID=...
+	@$(MAKE) --no-print-directory send-decision ID="$(ID)" ALLOW=true
+
+deny: ## Refuse what the last ask-json paused on: make deny ID=... [MSG="why"]
+	@$(MAKE) --no-print-directory send-decision ID="$(ID)" ALLOW=false
+
+send-decision:
+	@test -n "$(ID)" || { echo 'Usage: make approve ID=<pendingId>, or make deny ID=<pendingId> [MSG="why"]' >&2; exit 2; }
 	@why=""; if [ -n "$(MSG)" ]; then why=",\"message\":\"$(MSG)\""; fi; \
 	decisions=""; \
 	for key in $$(grep -o '"key":"[^"]*"' .answer.json 2>/dev/null | cut -d'"' -f4); do \
