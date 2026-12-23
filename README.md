@@ -205,6 +205,7 @@ Retrieval finds passages; it cannot count or add. For those questions the model 
 | `topSuppliers` | suppliers ranked by the total value of a period |
 | `compareSuppliers` | two suppliers side by side |
 | `refreshAgencyData` | downloads an agency's contracts from PNCP and ingests them; waits for your decision |
+| `refreshStatus` | whether each recent download is queued, running, done or failed |
 
 ```bash
 make start

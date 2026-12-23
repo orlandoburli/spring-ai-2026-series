@@ -18,7 +18,8 @@ final class SystemPrompt {
         Never repeat a call with other dates to look for more.
         A tool result from an earlier turn of the conversation is history: never cite it. To
         rely on it, call the tool again. When the user asks to download or update data, call
-        refreshAgencyData, even if an earlier turn already did.
+        refreshAgencyData, even if an earlier turn already did. To tell whether a download
+        finished, call refreshStatus.
         Cite a tool result with document "TOOL" and, as the reference, the tool name followed
         by the values of its arguments, for example
         "agencyTotals(12345678000190, 2026-01-01, 2026-01-31)". A contract a tool returned

@@ -13,6 +13,8 @@ import org.apache.commons.logging.LogFactory;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
+import br.com.orlandoburli.procurement.model.tool.RefreshState;
+import br.com.orlandoburli.procurement.model.tool.RefreshStatus;
 import br.com.orlandoburli.procurement.client.PncpClient;
 import br.com.orlandoburli.procurement.service.ContractLoader;
 
@@ -28,15 +30,18 @@ public class RefreshJobs {
 
     private final PncpClient pncp;
     private final ContractLoader loader;
+    private final RefreshBoard board;
     private final ExecutorService executor = Executors.newSingleThreadExecutor(Thread.ofVirtual().factory());
 
-    public RefreshJobs(PncpClient pncp, ContractLoader loader) {
+    public RefreshJobs(PncpClient pncp, ContractLoader loader, RefreshBoard board) {
         this.pncp = pncp;
         this.loader = loader;
+        this.board = board;
     }
 
     public String schedule(String cnpj, LocalDate from, LocalDate to) {
         String jobId = UUID.randomUUID().toString().substring(0, 8);
+        board.queued(new RefreshStatus(jobId, cnpj, from, to, RefreshState.QUEUED, null));
         executor.execute(() -> run(jobId, cnpj, from, to));
         return jobId;
     }
@@ -45,6 +50,7 @@ public class RefreshJobs {
         String job = "refresh " + jobId + " (" + cnpj + ", " + from + " to " + to + ")";
         try {
             log.info(job + ": started");
+            board.update(jobId, RefreshState.RUNNING, null);
             int contracts = 0;
             for (int page = 1; ; page++) {
                 String body = pncp.contractsPage(from, to, page, cnpj);
@@ -58,9 +64,11 @@ public class RefreshJobs {
                 }
             }
             loader.completed(cnpj, from, to);
+            board.update(jobId, RefreshState.DONE, contracts);
             log.info(job + ": " + contracts + " contracts loaded");
         }
         catch (RuntimeException e) {
+            board.update(jobId, RefreshState.FAILED, null);
             log.error(job + ": failed", e);
         }
     }
