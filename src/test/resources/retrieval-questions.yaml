@@ -4,62 +4,62 @@
 # The contracts are from the first week of November 2026: download that week first
 # (make contracts FROM=2026-11-02 TO=2026-11-06 && make ingest), or edit the expected numbers.
 - kind: plain
-  question: 'O que é pregão eletrônico?'
+  question: 'What are the types of public tender?'
   expected: ["law-14133/art-6", "law-14133/art-29"]
 - kind: plain
-  question: 'Quais são as modalidades de licitação?'
+  question: 'What are the types of public tender?'
   expected: ["law-14133/art-28"]
 - kind: plain
-  question: 'Quanto tempo pode durar um contrato de serviços contínuos?'
+  question: 'How long can a contract for continuous services last?'
   expected: ["law-14133/art-106", "law-14133/art-107"]
 - kind: plain
-  question: 'Que punições um fornecedor pode receber?'
+  question: 'What penalties can a supplier receive?'
   expected: ["law-14133/art-156"]
 - kind: words
-  question: 'Posso comprar sem licitação até quanto?'
+  question: 'Up to what amount can I buy without a public tender?'
   expected: ["law-14133/art-75", "decree-12807-2025/art. 75, caput, inciso II"]
 - kind: words
-  question: 'Empresa pequena leva alguma vantagem quando empata com uma grande?'
+  question: 'Does a small company get any advantage when it ties with a large one?'
   expected: ["cl-123-2006/art-44", "cl-123-2006/art-45"]
 - kind: words
-  question: 'A microempresa com certidão fiscal vencida pode participar?'
+  question: 'Can a micro-enterprise with an expired tax certificate take part?'
   expected: ["cl-123-2006/art-42", "cl-123-2006/art-43"]
 - kind: words
-  question: 'Dá para contratar direto um artista famoso?'
+  question: 'Can a famous artist be hired directly?'
   expected: ["law-14133/art-74"]
 - kind: words
-  question: 'O fornecedor atrasou a entrega, o que a prefeitura pode fazer?'
+  question: 'The supplier delivered late, what can the city hall do?'
   expected: ["law-14133/art-162", "law-14133/art-156"]
 - kind: conditions
-  question: 'Contratos de transporte escolar em Mato Grosso acima de R$ 1 milhão'
+  question: 'School transport contracts in Mato Grosso above R$ 1 million'
   expected: ["pncp/24772246000140-2-000168/2026"]
 - kind: conditions
-  question: 'Compra de ambulâncias em Goiás acima de R$ 500 mil'
+  question: 'Ambulance purchases in Goiás above R$ 500 thousand'
   expected: ["pncp/00145789000179-2-001067/2026"]
 - kind: conditions
-  question: 'Oi! Queria ver contratos de pães e bolachas em Santa Catarina assinados em novembro de 2026'
+  question: 'Hi! I would like to see contracts for bread and biscuits in Santa Catarina signed in November 2026'
   expected: ["pncp/82804212000196-2-000994/2026"]
 - kind: exact
-  question: 'O que diz o art. 75?'
+  question: 'What does art. 75 say?'
   expected: ["law-14133/art-75"]
 - kind: exact
-  question: 'O que diz o artigo 44-A?'
+  question: 'What does article 44-A say?'
   expected: ["law-14133/art-44-A"]
 - kind: exact
-  question: 'De quanto é o contrato 00145789000179-2-001067/2026?'
+  question: 'How much is contract 00145789000179-2-001067/2026?'
   expected: ["pncp/00145789000179-2-001067/2026"]
 - kind: exact
-  question: 'Quem é o fornecedor do contrato 82804212000196-2-000994/2026?'
+  question: 'Who is the supplier of contract 82804212000196-2-000994/2026?'
   expected: ["pncp/82804212000196-2-000994/2026"]
 - kind: two norms
-  question: 'Por quanto tempo vale uma ata de registro de preços?'
+  question: 'How long is a price registration record valid?'
   expected: ["law-14133/art-84", "decree-11462-2023/art-22"]
 - kind: two norms
-  question: 'Um órgão que não participou pode aderir à ata de registro de preços?'
+  question: 'Can an agency that did not take part join a price registration record?'
   expected: ["law-14133/art-86", "decree-11462-2023/art-31", "decree-11462-2023/art-32"]
 - kind: two norms
-  question: 'Até quanto posso contratar uma obra sem licitação em 2026?'
+  question: 'Up to what amount can I contract public works without a tender in 2026?'
   expected: ["decree-12807-2025/art. 75, caput, inciso I"]
 - kind: two norms
-  question: 'Pode haver licitação só para microempresas? Até que valor?'
+  question: 'Can a tender be restricted to micro-enterprises? Up to what value?'
   expected: ["cl-123-2006/art-48"]

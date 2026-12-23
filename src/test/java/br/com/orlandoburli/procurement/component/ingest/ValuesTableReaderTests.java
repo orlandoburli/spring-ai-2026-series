@@ -28,11 +28,11 @@ class ValuesTableReaderTests {
     @Test
     void makesOneDocumentPerRowOfTheCroppedTable() throws IOException {
         List<Document> rows = new ValuesTableReader(new ValuesAnnexExtractor()).read(annex(),
-                norm("decree-12807-2025", "Decreto 12.807/2025"), norm("law-14133", "Lei 14.133/2021"));
+                norm("decree-12807-2025", "Decree 12.807/2025"), norm("law-14133", "Law 14.133/2021"));
 
         assertThat(rows).extracting(Document::getText).containsExactly(
-                "Lei 14.133/2021, art. 75, caput, inciso II: valor atualizado para 2026 pelo Decreto 12.807/2025: R$ 65.492,11",
-                "Lei 14.133/2021, art. 184-A: valor atualizado para 2026 pelo Decreto 12.807/2025: R$ 1.646.430,90");
+                "Law 14.133/2021, art. 75, caput, inciso II: updated value for 2026 by Decree 12.807/2025: R$ 65.492,11",
+                "Law 14.133/2021, art. 184-A: updated value for 2026 by Decree 12.807/2025: R$ 1.646.430,90");
         assertThat(rows.getLast().getMetadata())
             .containsEntry("source", "norm")
             .containsEntry("norm", "decree-12807-2025")

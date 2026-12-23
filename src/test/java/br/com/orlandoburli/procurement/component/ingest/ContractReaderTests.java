@@ -27,10 +27,10 @@ class ContractReaderTests {
         Document contract = read().getFirst();
 
         assertThat(contract.getText()).contains(
-            "Contrato 00000000000100-2-000001/2026",
-            "Órgão: Município de Exemplo (CNPJ 00000000000100), Cuiabá/MT",
-            "Valor global: R$ 1234567.50",
-            "Assinatura: 2026-11-03");
+            "Contract 00000000000100-2-000001/2026",
+            "Agency: Município de Exemplo (CNPJ 00000000000100), Cuiabá/MT",
+            "Total value: R$ 1234567.50",
+            "Signed on: 2026-11-03");
         assertThat(contract.getMetadata())
             .containsEntry("source", "pncp")
             .containsEntry("state", "MT")
@@ -43,7 +43,7 @@ class ContractReaderTests {
     void acceptsTheFieldsPncpLeavesEmpty() throws IOException {
         Document contract = read().getLast();
 
-        assertThat(contract.getText()).contains("Fornecedor: não informado", "Objeto: não informado");
+        assertThat(contract.getText()).contains("Supplier: not informed", "Subject: not informed");
         assertThat(contract.getMetadata()).doesNotContainKeys("state", "totalValue", "signedOn");
     }
 }

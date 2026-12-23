@@ -12,7 +12,7 @@ class RagConfigurationTests {
     @Test
     void repeatedQueriesAreSearchedOnce() {
         Query original = new Query("multa por atraso");
-        Query other = new Query("sanções por atraso na entrega");
+        Query other = new Query("penalties for late delivery");
 
         var expander = QueryStages.distinct(query -> List.of(query, other, new Query("multa por atraso")));
 

@@ -45,7 +45,7 @@ make start                                    # creates .env on first run; put O
 make contracts FROM=2026-11-02 TO=2026-11-02  # download one day of PNCP contracts
 make law                                      # download Brazilian Law 14.133/2021 and the other norms
 make ingest                                   # embed all of it into pgvector
-make ask Q="What is a pregão eletrônico?"     # stream an answer
+make ask Q="What are the types of public tender?"     # stream an answer
 make ask-json Q="Which law governs public procurement in Brazil?"
 make compare                                  # measure retrieval (needs Java 25, see part 4)
 make stop                                     # stop the app
@@ -117,7 +117,7 @@ Both endpoints answer from the documents in pgvector. Run `make ingest` first: w
 **A model per request.** `model` is optional. It must be the default or one of `assistant.models.allowed` in `application.yaml` (`deepseek-v4.1-flash`, `kimi-k3`, `qwen3.8-flash`); anything else gets HTTP 400, so callers cannot choose a price you did not approve. The default follows `OPENCODE_MODEL`.
 
 ```bash
-make ask-json Q="Quando a licitação é dispensável?" MODEL=kimi-k3
+make ask-json Q="When can a public tender be waived?" MODEL=kimi-k3
 ```
 
 **Validated output.** `/answer` sends the JSON schema of the `Answer` record to the provider and then checks the reply twice: `StructuredOutputValidationAdvisor` checks its shape, and Bean Validation checks its content. Each layer retries once, telling the model what was wrong, so one question costs at most four calls. A reply that still fails gets HTTP 502. A long answer can take more than a minute, so `application.yaml` raises the client timeout to 5 minutes and lets the SDK repeat a failed request only once.

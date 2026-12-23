@@ -27,9 +27,9 @@ class AnswerValidationTests {
     void returnsAValidAnswerAndSendsTheSchemaAndTheModel() {
         StubChatModel model = new StubChatModel(VALID);
 
-        Answer answer = service(model).answer("Quando é dispensável?", "kimi-k3");
+        Answer answer = service(model).answer("When can it be waived?", "kimi-k3");
 
-        assertThat(answer.citations()).containsExactly(new Citation("Lei 14.133/2021", "art. 75"));
+        assertThat(answer.citations()).containsExactly(new Citation("Law 14.133/2021", "art. 75"));
         assertThat(answer.confidence()).isEqualTo(Confidence.HIGH);
         assertThat(model.prompts).singleElement().satisfies(prompt -> {
             OpenAiChatOptions options = (OpenAiChatOptions) prompt.getOptions();
@@ -65,7 +65,7 @@ class AnswerValidationTests {
         service(model).answer("pergunta", "m");
 
         assertThat(model.messages(1))
-            .contains("citation \"Lei 14.133/2021, art. 99\" is not in the documents provided");
+            .contains("citation \"Law 14.133/2021, art. 99\" is not in the documents provided");
     }
 
     @Test

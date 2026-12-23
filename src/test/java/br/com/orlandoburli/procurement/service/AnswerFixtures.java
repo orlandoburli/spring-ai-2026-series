@@ -15,8 +15,8 @@ import org.springframework.ai.rag.advisor.RetrievalAugmentationAdvisor;
 final class AnswerFixtures {
 
     static final String VALID = """
-        {"text":"A licitação é dispensável nos casos do art. 75.",
-         "citations":[{"document":"Lei 14.133/2021","reference":"art. 75"}],
+        {"text":"The tender can be waived in the cases of art. 75.",
+         "citations":[{"document":"Law 14.133/2021","reference":"art. 75"}],
          "confidence":"HIGH"}""";
 
     /** Matches the schema, but breaks a business rule: the text is blank. */
@@ -31,8 +31,8 @@ final class AnswerFixtures {
     /** A ChatClient with the RAG advisor over a retriever that always finds art. 75. */
     static ChatClient client(ChatModel model) {
         Document art75 = Document.builder()
-            .text("Lei 14.133/2021\nArt. 75. É dispensável a licitação:")
-            .metadata(Map.of("source", "norm", "norm", "law-14133", "title", "Lei 14.133/2021", "article", 75))
+            .text("Law 14.133/2021\nArt. 75. É dispensável a licitação:")
+            .metadata(Map.of("source", "norm", "norm", "law-14133", "title", "Law 14.133/2021", "article", 75))
             .build();
         return ChatClient.builder(model)
             .defaultAdvisors(RetrievalAugmentationAdvisor.builder().documentRetriever(query -> List.of(art75)).build())
