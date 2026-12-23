@@ -202,6 +202,7 @@ Retrieval finds passages; it cannot count or add. For those questions the model 
 | `findAgencies` | finds an agency's CNPJ by name |
 | `agencyTotals` | count, total and median value of a period of at most 12 months |
 | `largestContracts` | the largest contracts of a period |
+| `contractsByCategory` | count and total value of a period, per PNCP category |
 | `topSuppliers` | suppliers ranked by the total value of a period |
 | `compareSuppliers` | two suppliers side by side |
 | `refreshAgencyData` | downloads an agency's contracts from PNCP and ingests them; waits for your decision |

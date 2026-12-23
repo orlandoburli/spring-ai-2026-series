@@ -45,7 +45,7 @@ public class ContractDao {
     public List<ContractSummary> largest(String cnpj, AgencyPeriod period, int limit) {
         return db.sql("""
                 SELECT control_number, supplier_name, supplier_tax_id, left(subject, :chars) AS subject,
-                       total_value, signed_on
+                       total_value, signed_on, category
                 FROM contract
                 WHERE agency_cnpj = :cnpj AND signed_on BETWEEN :from AND :to
                 ORDER BY total_value DESC NULLS LAST, control_number
@@ -57,7 +57,8 @@ public class ContractDao {
             .param("limit", limit)
             .query((row, n) -> new ContractSummary(row.getString("control_number"),
                     row.getString("supplier_name"), row.getString("supplier_tax_id"), row.getString("subject"),
-                    row.getBigDecimal("total_value"), date(row, "signed_on")))
+                    row.getBigDecimal("total_value"), date(row, "signed_on"),
+                    row.getString("category")))
             .list();
     }
 

@@ -11,8 +11,11 @@ CREATE TABLE IF NOT EXISTS contract (
     supplier_tax_id text,
     subject         text,
     total_value     numeric(18,2),
-    signed_on       date
+    signed_on       date,
+    category        text
 );
+-- Tables created before the category was kept.
+ALTER TABLE contract ADD COLUMN IF NOT EXISTS category text;
 CREATE INDEX IF NOT EXISTS contract_agency ON contract (agency_cnpj, signed_on);
 CREATE INDEX IF NOT EXISTS contract_state ON contract (state, signed_on);
 CREATE INDEX IF NOT EXISTS contract_supplier ON contract (supplier_tax_id);

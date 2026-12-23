@@ -23,13 +23,15 @@ public class ContractRows {
 
     private static final String UPSERT = """
         INSERT INTO contract (control_number, agency_cnpj, agency_name, state, city,
-                              supplier_name, supplier_tax_id, subject, total_value, signed_on)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                              supplier_name, supplier_tax_id, subject, total_value, signed_on,
+                              category)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT (control_number) DO UPDATE SET
             agency_cnpj = excluded.agency_cnpj, agency_name = excluded.agency_name, state = excluded.state,
             city = excluded.city, supplier_name = excluded.supplier_name,
             supplier_tax_id = excluded.supplier_tax_id, subject = excluded.subject,
-            total_value = excluded.total_value, signed_on = excluded.signed_on""";
+            total_value = excluded.total_value, signed_on = excluded.signed_on,
+            category = excluded.category""";
 
     private final JdbcTemplate db;
 
@@ -52,6 +54,8 @@ public class ContractRows {
             statement.setString(8, c.subject());
             statement.setBigDecimal(9, value == null || value.abs().compareTo(LIMIT) >= 0 ? null : value);
             statement.setDate(10, signed == null ? null : Date.valueOf(signed));
+            var category = c.category();
+            statement.setString(11, category == null ? null : category.name());
         });
     }
 

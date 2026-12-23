@@ -18,5 +18,14 @@ public record PncpContract(
     @JsonProperty("nomeRazaoSocialFornecedor") @Nullable String supplierName,
     @JsonProperty("objetoContrato") @Nullable String subject,
     @JsonProperty("valorGlobal") @Nullable BigDecimal totalValue,
-    @JsonProperty("dataAssinatura") @Nullable LocalDate signedOn) {
+    @JsonProperty("dataAssinatura") @Nullable LocalDate signedOn,
+    @JsonProperty("categoriaProcesso") @Nullable PncpCategory category,
+    @JsonProperty("valorInicial") @Nullable BigDecimal initialValue) {
+
+    /** Some agencies send a global value of zero and give the amount only as the initial value. */
+    public PncpContract {
+        if ((totalValue == null || totalValue.signum() == 0) && initialValue != null && initialValue.signum() != 0) {
+            totalValue = initialValue;
+        }
+    }
 }
