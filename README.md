@@ -1,6 +1,6 @@
 # Spring AI in 2026: a production RAG assistant, step by step
 
-Companion code for a 10-part Medium series by [Orlando Burli Junior](https://www.linkedin.com/in/orlando-burli-junior/). The series builds one application, a chat assistant for Brazilian public procurement, with Spring Boot 4.2 and Spring AI 2.1. Its sources will be contracts and notices from PNCP (Portal Nacional de Contratações Públicas) and the text of Lei 14.133/2021.
+Companion code for a 10-part Medium series by [Orlando Burli Junior](https://www.linkedin.com/in/orlando-burli-junior/). The series builds one application, a chat assistant for Brazilian public procurement, with Spring Boot 4.2 and Spring AI 2.1. Its sources will be contracts and notices from PNCP (Portal Nacional de Contratações Públicas) and the text of Law 14.133/2021.
 
 Each article has a git tag. Check out a tag to get the code as it stood at the end of that part:
 
@@ -40,7 +40,7 @@ You need Docker with Compose v2, `make`, `curl` and an OpenCode API key. Java an
 ```bash
 make doctor                                   # check prerequisites and the key
 make start                                    # creates .env on first run; put OPENCODE_API_KEY there
-make ask Q="What is a pregão eletrônico?"     # stream an answer
+make ask Q="What are the types of public tender?"     # stream an answer
 make ask-json Q="Which law governs public procurement in Brazil?"
 make stop                                     # stop the app
 make clean                                    # also delete target/
@@ -109,7 +109,7 @@ The model still answers from its training data, so some answers and citations wi
 **A model per request.** `model` is optional. It must be the default or one of `assistant.models.allowed` in `application.yaml` (`deepseek-v4.1-flash`, `kimi-k3`, `qwen3.8-flash`); anything else gets HTTP 400, so callers cannot choose a price you did not approve. The default follows `OPENCODE_MODEL`.
 
 ```bash
-make ask-json Q="Quando a licitação é dispensável?" MODEL=kimi-k3
+make ask-json Q="When can a public tender be waived?" MODEL=kimi-k3
 ```
 
 **Validated output.** `/answer` sends the JSON schema of the `Answer` record to the provider and then checks the reply twice: `StructuredOutputValidationAdvisor` checks its shape, and Bean Validation checks its content. Each layer retries once, telling the model what was wrong, so one question costs at most four calls. A reply that still fails gets HTTP 502. A long answer can take more than a minute, so `application.yaml` raises the client timeout to 5 minutes and lets the SDK repeat a failed request only once.

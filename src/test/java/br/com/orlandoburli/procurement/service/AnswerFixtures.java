@@ -10,7 +10,7 @@ import org.springframework.ai.chat.model.ChatModel;
 final class AnswerFixtures {
 
     static final String VALID = """
-        {"text":"A licitação é dispensável nos casos do art. 75.",
+        {"text":"The tender can be waived in the cases of art. 75.",
          "citations":[{"document":"Brazilian Law 14.133/2021","reference":"art. 75"}],
          "confidence":"HIGH"}""";
 

@@ -23,7 +23,7 @@ class AnswerValidationTests {
     void returnsAValidAnswerAndSendsTheSchemaAndTheModel() {
         StubChatModel model = new StubChatModel(VALID);
 
-        Answer answer = service(model).answer("Quando é dispensável?", "kimi-k3");
+        Answer answer = service(model).answer("When can it be waived?", "kimi-k3");
 
         assertThat(answer.citations()).containsExactly(new Citation("Brazilian Law 14.133/2021", "art. 75"));
         assertThat(answer.confidence()).isEqualTo(Confidence.HIGH);
