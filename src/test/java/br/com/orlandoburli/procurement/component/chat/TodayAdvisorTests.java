@@ -20,12 +20,12 @@ class TodayAdvisorTests {
     void addsTheDateToTheSystemMessage() {
         var advisor = new TodayAdvisor(Clock.fixed(Instant.parse("2026-12-23T12:00:00Z"), ZoneOffset.UTC));
         var request = ChatClientRequest.builder()
-            .prompt(new Prompt(List.of(new SystemMessage("Rules."), new UserMessage("Quantos?"))))
+            .prompt(new Prompt(List.of(new SystemMessage("Rules."), new UserMessage("How many?"))))
             .build();
 
         var changed = advisor.before(request, mock()).prompt();
 
         assertThat(changed.getSystemMessage().getText()).isEqualTo("Rules.\nToday is 2026-12-23.");
-        assertThat(changed.getUserMessage().getText()).isEqualTo("Quantos?");
+        assertThat(changed.getUserMessage().getText()).isEqualTo("How many?");
     }
 }

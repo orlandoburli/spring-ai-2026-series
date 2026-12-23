@@ -20,7 +20,7 @@ import br.com.orlandoburli.procurement.model.ingest.LoadResult;
 import br.com.orlandoburli.procurement.model.ingest.PncpPage;
 
 /**
- * Loads pages of PNCP contracts into the vector store and the {@code contrato} table, for
+ * Loads pages of PNCP contracts into the vector store and the {@code contract} table, for
  * a download made while the app is running.
  */
 @Component

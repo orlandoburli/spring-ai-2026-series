@@ -29,7 +29,7 @@ class ConfirmationFlowTests {
         ScriptedChatModel model = model();
         MockMvc mvc = app.mvc(model);
 
-        mvc.perform(get("/answer").param("q", "Baixe os contratos"))
+        mvc.perform(get("/answer").param("q", "Download the contracts"))
             .andExpect(status().isAccepted())
             .andExpect(jsonPath("$.pendingId").value("p0"))
             .andExpect(jsonPath("$.calls[0].key").value("call-1"))
@@ -57,13 +57,13 @@ class ConfirmationFlowTests {
     void tellsTheModelWhyACallWasDenied() throws Exception {
         ScriptedChatModel model = model();
         MockMvc mvc = app.mvc(model);
-        mvc.perform(get("/answer").param("q", "Baixe os contratos")).andExpect(status().isAccepted());
+        mvc.perform(get("/answer").param("q", "Download the contracts")).andExpect(status().isAccepted());
 
-        decide(mvc, "[{\"key\":\"call-1\",\"allow\":false,\"message\":\"agora não\"}]")
+        decide(mvc, "[{\"key\":\"call-1\",\"allow\":false,\"message\":\"not now\"}]")
             .andExpect(status().isOk());
 
         assertThat(app.scheduled).isEmpty();
-        assertThat(results(model.prompts.get(1))).containsExactly("agora não");
+        assertThat(results(model.prompts.get(1))).containsExactly("not now");
     }
 
     private static ScriptedChatModel model() {

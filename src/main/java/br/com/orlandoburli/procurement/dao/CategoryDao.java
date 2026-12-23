@@ -23,7 +23,7 @@ public class CategoryDao {
     /** The largest total first. */
     public List<CategoryTotal> totals(String cnpj, AgencyPeriod period) {
         return db.sql("""
-                SELECT coalesce(category, 'Sem categoria') AS name, count(*) AS contract_count,
+                SELECT coalesce(category, 'Uncategorized') AS name, count(*) AS contract_count,
                        coalesce(sum(total_value), 0) AS total
                 FROM contract
                 WHERE agency_cnpj = :cnpj AND signed_on BETWEEN :from AND :to

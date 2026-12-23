@@ -31,7 +31,7 @@ class ContractQueryToolsTests extends ContractDatabase {
         assertThat(totals.lastSigned()).isEqualTo(LocalDate.parse("2026-11-30"));
         // The agency's own download and the days of every agency, with the gap in between.
         assertThat(totals.loadedPublications())
-            .containsExactly("2026-01-01 a 2026-01-31", "2026-11-02 a 2026-11-06", "2026-12-05");
+            .containsExactly("2026-01-01 to 2026-01-31", "2026-11-02 to 2026-11-06", "2026-12-05");
     }
 
     @Test

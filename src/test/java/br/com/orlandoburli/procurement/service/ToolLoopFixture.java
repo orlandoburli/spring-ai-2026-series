@@ -74,7 +74,7 @@ final class ToolLoopFixture {
             builder.defaultAdvisors(RetrievalAugmentationAdvisor.builder()
                 .documentRetriever(query -> {
                     searches.incrementAndGet();
-                    return List.of(new Document("Contrato x"));
+                    return List.of(new Document("Contract x"));
                 })
                 .order(Ordered.HIGHEST_PRECEDENCE + 250)
                 .build());

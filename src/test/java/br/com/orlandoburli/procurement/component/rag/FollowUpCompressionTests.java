@@ -25,14 +25,14 @@ class FollowUpCompressionTests {
     private final List<Query> calls = new ArrayList<>();
     private final FollowUpCompression compression = new FollowUpCompression(query -> {
         calls.add(query);
-        return query.mutate().text("Qual o limite de dispensa para obras?").build();
+        return query.mutate().text("What is the waiver limit for public works?").build();
     });
 
     @Test
     void leavesAFirstQuestionAlone() {
         Query query = Query.builder()
-            .text("Qual o limite?")
-            .history(new SystemMessage("system"), new UserMessage("Qual o limite?"))
+            .text("What is the limit?")
+            .history(new SystemMessage("system"), new UserMessage("What is the limit?"))
             .build();
 
         assertThat(compression.transform(query)).isSameAs(query);
@@ -92,6 +92,6 @@ class FollowUpCompressionTests {
 
         assertThat(seen.get().text()).isEqualTo("E para obras?");
         assertThat(seen.get().context())
-            .containsEntry(FollowUpCompression.STANDALONE_QUESTION, "Qual o limite de dispensa para obras?");
+            .containsEntry(FollowUpCompression.STANDALONE_QUESTION, "What is the waiver limit for public works?");
     }
 }

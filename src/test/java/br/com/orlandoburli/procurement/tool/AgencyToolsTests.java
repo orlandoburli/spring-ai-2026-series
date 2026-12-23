@@ -22,6 +22,12 @@ class AgencyToolsTests extends ContractDatabase {
         assertThat(((Agencies) tools.findAgencies(new AgencyQuery("prefeitura municipal de sinop", null))).agencies())
             .extracting(Agency::name)
             .containsExactly("PREFEITURA MUNICIPAL DE SINOP");
+        assertThat(((Agencies) tools.findAgencies(new AgencyQuery("Cuiabá City Hall", "MT"))).agencies())
+            .extracting(Agency::cnpj)
+            .containsExactly("03533064000146");
+        assertThat(((Agencies) tools.findAgencies(new AgencyQuery("city of Sinop", null))).agencies())
+            .extracting(Agency::name)
+            .containsExactly("PREFEITURA MUNICIPAL DE SINOP");
         assertThat(((Agencies) tools.findAgencies(new AgencyQuery("cuiaba", null))).agencies())
             .extracting(Agency::contractCount)
             .containsExactly(4L, 1L);

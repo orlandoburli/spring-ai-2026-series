@@ -84,11 +84,11 @@ help: ## Show this help
 	    printf "  $(CYAN)%-15s$(RESET) %s $(DIM)[%s]$(RESET)\n", name, parts[2], value }' $(MAKEFILE_LIST)
 	@printf "\n$(BOLD)Examples$(RESET)\n"
 	@printf "  make start\n"
-	@printf "  make ask Q=\"What is a pregão eletrônico?\"\n"
+	@printf "  make ask Q=\"What are the types of public tender?\"\n"
 	@printf "  make contracts FROM=2026-11-01 TO=2026-11-07\n"
 	@printf "  make law && make ingest\n"
 	@printf "  make start OPENCODE_MODEL=kimi-k3\n"
-	@printf "  make ask-json Q=\"Explique o art. 75 da Lei 14.133\" MODEL=kimi-k3\n"
+	@printf "  make ask-json Q=\"Explain art. 75 of Law 14.133\" MODEL=kimi-k3\n"
 	@printf "\nRun $(CYAN)make doctor$(RESET) to check prerequisites.\n"
 
 ##@ Run the stack
@@ -99,7 +99,7 @@ start: env key ## Check the OpenCode key, build and start the app, wait until re
 	@printf "Waiting for $(BASE_URL) "
 	@for i in $$(seq 1 120); do \
 	  code=$$(curl -s -o /dev/null -w '%{http_code}' $(BASE_URL)/ || true); \
-	  if [ "$$code" != "000" ]; then printf "\nReady. Try: make ask Q=\"What is a pregão eletrônico?\"\n"; exit 0; fi; \
+	  if [ "$$code" != "000" ]; then printf "\nReady. Try: make ask Q=\"What are the types of public tender?\"\n"; exit 0; fi; \
 	  printf "."; sleep 5; \
 	done; \
 	printf "\nThe app did not start in time. See: make logs\n" >&2; exit 1

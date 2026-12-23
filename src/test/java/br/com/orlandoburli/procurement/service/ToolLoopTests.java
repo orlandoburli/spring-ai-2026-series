@@ -24,7 +24,7 @@ class ToolLoopTests {
         {"period":{"agencyCnpj":"03533064000146","from":"2026-11-01","to":"2026-11-30"}}""";
 
     private static final String COUNTED = """
-        {"text":"Foram 30 contratos.","confidence":"HIGH","citations":[
+        {"text":"There were 30 contracts.","confidence":"HIGH","citations":[
           {"document":"TOOL","reference":"agencyTotals(03533064000146, 2026-11-01, 2026-11-30)"}]}""";
 
     private final ToolLoopFixture app = new ToolLoopFixture();
@@ -34,7 +34,7 @@ class ToolLoopTests {
         ScriptedChatModel model = new ScriptedChatModel(call("agencyTotals", PERIOD), call("agencyTotals", PERIOD),
                 new AssistantMessage(COUNTED));
 
-        AnswerOutcome outcome = app.service(model, ToolCallingManager.builder().build()).answer("Quantos?", "m", "s1");
+        AnswerOutcome outcome = app.service(model, ToolCallingManager.builder().build()).answer("How many?", "m", "s1");
 
         assertThat(outcome).isInstanceOf(Answered.class);
         assertThat(model.prompts).hasSize(3);
@@ -49,7 +49,7 @@ class ToolLoopTests {
         ScriptedChatModel model = new ScriptedChatModel(new AssistantMessage(COUNTED), new AssistantMessage(COUNTED));
 
         assertThatThrownBy(() -> app.service(model, ToolCallingManager.builder().build())
-            .answer("Quantos?", "m", "s1"))
+            .answer("How many?", "m", "s1"))
             .isInstanceOf(InvalidAnswerException.class)
             .hasMessageContaining("is not in the documents provided");
     }
@@ -59,9 +59,9 @@ class ToolLoopTests {
         ScriptedChatModel model = new ScriptedChatModel(call("agencyTotals", PERIOD), new AssistantMessage(COUNTED),
                 new AssistantMessage(COUNTED), new AssistantMessage(COUNTED));
         AnswerService service = app.service(model, ToolCallingManager.builder().build());
-        service.answer("Quantos?", "m", "s1");
+        service.answer("How many?", "m", "s1");
 
-        Answer repeated = ((Answered) service.answer("Quantos?", "m", "s1")).answer();
+        Answer repeated = ((Answered) service.answer("How many?", "m", "s1")).answer();
 
         assertThat(repeated.citations()).isEmpty();
         assertThat(repeated.confidence()).isEqualTo(Confidence.LOW);
@@ -73,7 +73,7 @@ class ToolLoopTests {
         ScriptedChatModel model = new ScriptedChatModel(call("agencyTotals", PERIOD), call("agencyTotals", PERIOD));
         ToolCallingManager manager = ToolCallingManager.builder().maxTotalToolCalls(1).build();
 
-        assertThatThrownBy(() -> app.service(model, manager).answer("Quantos?", "m", "s1"))
+        assertThatThrownBy(() -> app.service(model, manager).answer("How many?", "m", "s1"))
             .isInstanceOf(ToolLimitException.class);
         assertThat(app.sessions.getActiveMessages("s1")).isEmpty();
     }

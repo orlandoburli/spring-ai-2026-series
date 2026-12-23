@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 
 import br.com.orlandoburli.procurement.model.ingest.PncpContract;
 
-/** Each contract as a row of {@code contrato}, beside its document in the vector store. */
+/** Each contract as a row of {@code contract}, beside its document in the vector store. */
 @Component
 @Profile("!worker")
 public class ContractRows {

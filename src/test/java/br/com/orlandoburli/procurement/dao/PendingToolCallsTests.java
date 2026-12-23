@@ -39,8 +39,8 @@ class PendingToolCallsTests {
         .toolCalls(List.of(new AssistantMessage.ToolCall("call-1", "function", "refreshAgencyData", "{}")))
         .build();
 
-    private static final PendingCalls PENDING = new PendingCalls("s1", "Baixe", "m",
-            List.of(new SystemMessage("regras"), new UserMessage("Baixe"), REPLY,
+    private static final PendingCalls PENDING = new PendingCalls("s1", "Download", "m",
+            List.of(new SystemMessage("rules"), new UserMessage("Download"), REPLY,
                     ToolResponseMessage.builder()
                         .responses(List.of(new ToolResponseMessage.ToolResponse("call-1", "x", "{}")))
                         .build()),

@@ -14,7 +14,7 @@ import br.com.orlandoburli.procurement.model.tool.AgencyPeriod;
 import br.com.orlandoburli.procurement.model.tool.ContractSummary;
 import br.com.orlandoburli.procurement.model.tool.Totals;
 
-/** Reads of the {@code contrato} table by agency and period. */
+/** Reads of the {@code contract} table by agency and period. */
 @Repository
 @Profile("!worker")
 public class ContractDao {

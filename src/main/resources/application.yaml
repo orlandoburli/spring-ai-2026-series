@@ -67,13 +67,13 @@ procurement:
   norms:
     items:
       - id: law-14133
-        title: Lei 14.133/2021
+        title: Law 14.133/2021
         type: LAW
         file: norms/law-14133.htm
         url: https://www2.camara.leg.br/legin/fed/lei/2021/lei-14133-1-abril-2021-791222-normaatualizada-pl.html
       # Only the procurement chapter: the rest of this law is about taxes.
       - id: cl-123-2006
-        title: Lei Complementar 123/2006
+        title: Complementary Law 123/2006
         type: COMPLEMENTARY_LAW
         file: norms/cl-123-2006.htm
         url: https://www2.camara.leg.br/legin/fed/leicom/2006/leicomplementar-123-14-dezembro-2006-548099-normaatualizada-pl.html
@@ -81,13 +81,13 @@ procurement:
           from: 42
           to: 49
       - id: decree-11462-2023
-        title: Decreto 11.462/2023
+        title: Decree 11.462/2023
         type: DECREE
         file: norms/decree-11462-2023.htm
         url: https://www2.camara.leg.br/legin/fed/decret/2023/decreto-11462-31-marco-2023-793986-publicacaooriginal-167474-pe.html
       # The amounts of the law updated for next year. A new decree comes every December.
       - id: decree-12807-2025
-        title: Decreto 12.807/2025
+        title: Decree 12.807/2025
         type: DECREE
         file: norms/decree-12807-2025.pdf
         url: https://www2.camara.leg.br/legin/fed/decret/2025/decreto-12807-29-dezembro-2025-798615-anexo-pe.pdf

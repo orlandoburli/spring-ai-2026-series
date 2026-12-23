@@ -38,7 +38,7 @@ public class CoverageDao {
                 }
             });
         return ranges.stream()
-            .map(range -> range[0].equals(range[1]) ? range[0].toString() : range[0] + " a " + range[1])
+            .map(range -> range[0].equals(range[1]) ? range[0].toString() : range[0] + " to " + range[1])
             .toList();
     }
 }

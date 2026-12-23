@@ -11,7 +11,7 @@ import br.com.orlandoburli.procurement.model.tool.AgencyPeriod;
 import br.com.orlandoburli.procurement.model.tool.SupplierProfile;
 import br.com.orlandoburli.procurement.model.tool.SupplierTotal;
 
-/** Reads of the {@code contrato} table by supplier. */
+/** Reads of the {@code contract} table by supplier. */
 @Repository
 @Profile("!worker")
 public class SupplierDao {

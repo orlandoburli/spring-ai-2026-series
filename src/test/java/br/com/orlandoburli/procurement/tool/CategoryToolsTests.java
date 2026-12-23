@@ -19,7 +19,7 @@ class CategoryToolsTests extends ContractDatabase {
             .contractsByCategory(NOVEMBER);
 
         assertThat(result.categories()).extracting(CategoryTotal::category)
-            .containsExactlyInAnyOrder("Obras", "Sem categoria");
+            .containsExactlyInAnyOrder("Obras", "Uncategorized");
         assertThat(result.categories()).extracting(CategoryTotal::contractCount).containsExactlyInAnyOrder(1L, 2L);
     }
 }
