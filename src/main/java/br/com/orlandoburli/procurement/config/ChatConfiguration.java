@@ -15,6 +15,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Profile;
 
+import br.com.orlandoburli.procurement.component.guard.GuardedTools;
 import br.com.orlandoburli.procurement.component.chat.TodayAdvisor;
 import br.com.orlandoburli.procurement.tool.ContractTool;
 
@@ -34,14 +35,14 @@ public class ChatConfiguration {
             ToolCallingManager toolCalls, @Value("${procurement.tools.search:false}") boolean toolSearch) {
         builder.defaultSystem(SystemPrompt.TEXT)
             .defaultAdvisors(new TodayAdvisor(Clock.system(ZoneId.of("America/Sao_Paulo"))), retrieval)
-            .defaultTools(tools.toArray());
+            .defaultTools((Object[]) GuardedTools.wrap(tools.toArray()));
         return withToolSearch(builder, toolCalls, toolSearch).build();
     }
 
     @Bean
     public ChatClient resumeChatClient(ChatClient.Builder builder, List<ContractTool> tools, ToolCallingManager toolCalls,
             @Value("${procurement.tools.search:false}") boolean toolSearch) {
-        builder.defaultTools(tools.toArray());
+        builder.defaultTools((Object[]) GuardedTools.wrap(tools.toArray()));
         return withToolSearch(builder, toolCalls, toolSearch).build();
     }
 

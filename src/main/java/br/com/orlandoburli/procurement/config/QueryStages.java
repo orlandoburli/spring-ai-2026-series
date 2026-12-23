@@ -1,18 +1,17 @@
 package br.com.orlandoburli.procurement.config;
 
-import java.util.stream.Collectors;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.PromptTemplate;
-import org.springframework.ai.document.Document;
-import org.springframework.ai.rag.generation.augmentation.ContextualQueryAugmenter;
+import org.springframework.ai.rag.generation.augmentation.QueryAugmenter;
 import org.springframework.ai.rag.preretrieval.query.expansion.MultiQueryExpander;
 import org.springframework.ai.rag.preretrieval.query.expansion.QueryExpander;
 import org.springframework.ai.rag.preretrieval.query.transformation.CompressionQueryTransformer;
 import org.springframework.ai.rag.preretrieval.query.transformation.QueryTransformer;
 import org.springframework.ai.rag.preretrieval.query.transformation.RewriteQueryTransformer;
 
+import br.com.orlandoburli.procurement.component.rag.DelimitedQueryAugmenter;
 import br.com.orlandoburli.procurement.component.rag.FollowUpCompression;
 import br.com.orlandoburli.procurement.component.rag.RagPrompts;
 
@@ -53,13 +52,7 @@ public final class QueryStages {
         return query -> expander.expand(query).stream().distinct().toList();
     }
 
-    /** With an empty context the model still answers, and the system prompt makes it say so. */
-    public static ContextualQueryAugmenter augmenter() {
-        return ContextualQueryAugmenter.builder()
-            .allowEmptyContext(true)
-            .documentFormatter(documents -> documents.stream()
-                .map(Document::getText)
-                .collect(Collectors.joining("\n\n---\n\n")))
-            .build();
+    public static QueryAugmenter augmenter() {
+        return new DelimitedQueryAugmenter();
     }
 }

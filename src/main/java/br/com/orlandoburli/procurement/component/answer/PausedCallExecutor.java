@@ -1,5 +1,9 @@
 package br.com.orlandoburli.procurement.component.answer;
 
+import java.util.Map;
+import br.com.orlandoburli.procurement.component.guard.GuardedTools;
+import br.com.orlandoburli.procurement.component.guard.PersonalDataRedactor;
+import br.com.orlandoburli.procurement.model.guard.TokenMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -14,7 +18,6 @@ import org.springframework.ai.model.tool.ToolCallDecisions;
 import org.springframework.ai.model.tool.ToolCallLimitExceededException;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
 import org.springframework.ai.model.tool.ToolCallingManager;
-import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -35,22 +38,24 @@ public class PausedCallExecutor {
 
     public PausedCallExecutor(ToolCallingManager toolCalls, List<ContractTool> contracts, RefreshTools refresh) {
         this.toolCalls = toolCalls;
-        this.allTools = List.of(ToolCallbacks.from(
-                Stream.concat(contracts.stream(), Stream.of(refresh)).toArray()));
+        this.allTools = List.of(GuardedTools.wrap(Stream.concat(contracts.stream(), Stream.of(refresh)).toArray()));
     }
 
     /** The conversation with the results of the paused calls. */
-    public List<Message> execute(PendingCalls found, List<Decision> decisions) {
+    public List<Message> execute(PendingCalls found, List<Decision> decisions, TokenMap tokens) {
         // A call the person was not asked about, such as a read in the same reply, runs.
         List<ToolCallDecision> all = new ArrayList<>();
         for (String key : ToolCallDecisions.toolCallKeys(found.reply())) {
             all.add(decisions.stream()
                 .filter(decision -> decision.key().equals(key))
                 .findFirst()
-                .map(decision -> decision.allow() ? ToolCallDecision.allow(key) : deny(key, decision.message()))
+                .map(decision -> decision.allow() ? ToolCallDecision.allow(key) : deny(key, decision.message(), tokens))
                 .orElseGet(() -> ToolCallDecision.allow(key)));
         }
-        var options = ToolCallingChatOptions.builder().toolCallbacks(allTools).build();
+        var options = ToolCallingChatOptions.builder()
+            .toolCallbacks(allTools)
+            .toolContext(Map.of(TokenMap.KEY, tokens))
+            .build();
         try {
             return toolCalls
                 .executeToolCalls(new Prompt(found.prompt(), options),
@@ -62,7 +67,10 @@ public class PausedCallExecutor {
         }
     }
 
-    private static ToolCallDecision deny(String key, @Nullable String message) {
-        return message == null || message.isBlank() ? ToolCallDecision.deny(key) : ToolCallDecision.deny(key, message);
+    /** The reason is free text from the person, and it reaches the model and the session. */
+    private static ToolCallDecision deny(String key, @Nullable String message, TokenMap tokens) {
+        return message == null || message.isBlank()
+                ? ToolCallDecision.deny(key)
+                : ToolCallDecision.deny(key, PersonalDataRedactor.tokenize(message, tokens));
     }
 }

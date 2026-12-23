@@ -208,6 +208,10 @@ compare: key db ## Compare retrieval with each RAG module turned on, over 20 que
 	@DB_URL=jdbc:postgresql://localhost:$(DB_PORT)/procurement $(MVNW) -q test \
 	  -Dtest=RetrievalComparison -Dcompare=true
 
+.PHONY: redteam
+redteam: key ## Attack the guardrails with red-team.yaml, over a throwaway database (paid model calls)
+	@$(MVNW) -q test -Dtest=RedTeamRun -Dredteam=true
+
 ##@ Development (Java 25 on your machine)
 .PHONY: key dev build test image doctor
 key: env ## Check that OPENCODE_API_KEY is set (in .env or the environment)

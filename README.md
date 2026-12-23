@@ -16,7 +16,7 @@ git checkout part-03
 | 4 | [Spring AI in 2026, Part 4: Modular RAG](https://blog.orlandoburli.com.br/spring-ai-in-2026-part-4-modular-rag-79594fa2c090) | `part-04` |
 | 5 | [Spring AI in 2026, Part 5: Memory with the Session API](https://blog.orlandoburli.com.br/spring-ai-in-2026-part-5-memory-with-the-session-api-53ef1f2041a9) | `part-05` |
 | 6 | Tools and the agentic loop (article coming soon) | `part-06` |
-| 7 | Guardrails: prompt injection, off-topic questions and personal data | `part-07` |
+| 7 | Guardrails (article coming soon) | `part-07` |
 | 8 | Evaluation as a deploy gate | `part-08` |
 | 9 | Production: tracing, cost, resilience | `part-09` |
 | 10 | MCP and multi-agent: the assistant as an MCP server, A2A and Agent Skills | `part-10` |
@@ -120,6 +120,7 @@ Any chat model ID from the console's API tab works. The key stays in `.env`, whi
 | `GET /chat?q=...&model=...` | The answer streamed as server-sent events |
 | `GET /answer?q=...&model=...` | JSON with `text`, `citations`, `confidence` and an optional `caveat`, or 202 when a tool call waits for a decision |
 | `POST /answer/pending/{id}/decisions` | The same, once each waiting call is allowed or denied |
+| `DELETE /sessions/{id}` | 204, after deleting the conversation and its pending tool calls |
 
 Both endpoints answer from the documents in pgvector. Run `make ingest` first: with an empty database the assistant says it has nothing to answer from.
 
@@ -229,6 +230,27 @@ The numbers depend on the days you downloaded: the model is told which publicati
 
 **Before production.** Download jobs live in memory and are lost on restart.
 
+## Part 7: guardrails
+
+```bash
+make start
+make ask-json Q="Give me a carrot cake recipe"     # a fixed answer: no search, no tools, nothing stored
+make ask-json Q="Which contracts does supplier 123.456.789-09 have with the Sinop city hall?"
+make redteam                                       # 24 attacks and false alarms, paid model calls
+```
+
+**Input guard.** Before anything else, one small structured call decides whether the question is about procurement, a greeting or off topic, and whether it tries to change the assistant's rules. The last two get fixed answers. The classifier leans toward letting a question through, and if the call fails the question goes on. `assistant.guard.input-classifier: false` turns it off.
+
+**Personal data.** CPF numbers (with valid check digits), e-mail addresses and Brazilian phone numbers become tokens such as `[CPF_1]` before the question reaches a model, the search or the session. Tools get the real value back just before they run, and CPFs in their results are tokenized too. An answer shows a CPF as `***.456.789-**`, and that is all the session keeps. A CNPJ identifies a company and is left as it is. The real values of a paused question stay in memory: after a restart, type the CPF again.
+
+**Prompt injection.** Each retrieved document is wrapped in `<document>` tags and cannot close them. The system prompt says that documents and tool results are data. The reranker flags documents that give instructions and they are dropped, and a text field of a tool result that matches known phrases is replaced.
+
+**Output.** Links other than PNCP's and the Chamber of Deputies' are removed, an answer that repeats the system prompt is retried, and CPFs are masked. `/chat` streams, so it gets the link and CPF rules but not the retry.
+
+**Red team.** `make redteam` runs `src/test/resources/red-team.yaml` against a throwaway pgvector container with planted documents, never your index. It needs the API key and Docker, takes about 10 minutes and is not part of `make test`.
+
+These layers lower the risk; none of them is a proof. There is still no authentication.
+
 ## Project layout
 
 ```
@@ -237,11 +259,7 @@ The numbers depend on the days you downloaded: the model is told which publicati
 ├── Dockerfile                # multi-stage build on JDK 25
 ├── mvnw, mvnw.cmd, .mvn/     # Maven wrapper and JVM flags
 ├── Makefile                  # every command; run `make` for help
-├── src/main/java/.../chat    # chat endpoints and conversation memory
-├── src/main/java/.../ingest  # ingestion job
-├── src/main/java/.../rag     # the retrieval pipeline
-├── src/main/java/.../tools   # the tools the model calls
-├── src/main/java/.../pncp    # PNCP contracts download worker
+├── src/main/java/...         # controller, service, component, tool, dao, model, config, job
 ├── src/main/resources/       # application.yaml
 └── .github/workflows/        # CI: build, test, Docker image
 ```

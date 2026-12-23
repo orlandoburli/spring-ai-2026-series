@@ -39,9 +39,10 @@ public class AnswerLoop {
     private final ToolSources toolSources;
     private final ConversationMemory memory;
     private final EarlierToolCitations earlier;
+    private final OutputCheck output;
 
     public AnswerLoop(ModelCaller model, AnswerChecker checker, ToolLoopInspector inspector, PauseHandler pauses,
-            ToolSources toolSources, ConversationMemory memory, EarlierToolCitations earlier) {
+            ToolSources toolSources, ConversationMemory memory, EarlierToolCitations earlier, OutputCheck output) {
         this.model = model;
         this.checker = checker;
         this.inspector = inspector;
@@ -49,6 +50,7 @@ public class AnswerLoop {
         this.toolSources = toolSources;
         this.memory = memory;
         this.earlier = earlier;
+        this.output = output;
     }
 
     public AnswerOutcome run(QuestionTurn turn, Function<@Nullable String, ChatClientRequestSpec> requests,
@@ -74,8 +76,12 @@ public class AnswerLoop {
                 problems = checker.problems(answer, () -> sources);
             }
             if (answer != null && problems.isEmpty()) {
-                memory.store(turn.sessionId(), turn.question(), seen.toolExchange(), answer.text());
-                return new Answered(turn.sessionId(), answer);
+                problems = output.problems(answer);
+            }
+            if (answer != null && problems.isEmpty()) {
+                Answer clean = output.clean(answer, turn.tokens());
+                memory.store(turn.sessionId(), turn.question(), seen.toolExchange(), clean.text(), turn.tokens());
+                return new Answered(turn.sessionId(), clean);
             }
             if (attempt == MAX_ATTEMPTS) {
                 throw new InvalidAnswerException(problems);

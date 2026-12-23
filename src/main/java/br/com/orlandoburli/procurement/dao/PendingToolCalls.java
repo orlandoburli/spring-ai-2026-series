@@ -14,4 +14,7 @@ public interface PendingToolCalls {
 
     /** True for the one caller that removed it, so a call cannot run twice. */
     boolean remove(String id);
+
+    /** Forgets what a deleted session was waiting on. */
+    void removeSession(String sessionId);
 }

@@ -1,5 +1,9 @@
 package br.com.orlandoburli.procurement.service;
 
+import br.com.orlandoburli.procurement.component.answer.OutputCheck;
+import br.com.orlandoburli.procurement.component.guard.InputGuard;
+import br.com.orlandoburli.procurement.component.guard.LlmQuestionClassifier;
+import br.com.orlandoburli.procurement.component.guard.TokenVault;
 import static org.mockito.Mockito.mock;
 
 import jakarta.validation.Validator;
@@ -28,6 +32,11 @@ import br.com.orlandoburli.procurement.tool.ToolsFixture;
 /** Builds the services by hand, as the application context would. */
 final class AnswerServices {
 
+    static final TokenVault VAULT = new TokenVault();
+
+    /** A guard whose classifier lets every question through. */
+    static final InputGuard OPEN = new InputGuard((question, previous) -> LlmQuestionClassifier.allow("test"));
+
     private AnswerServices() {
     }
 
@@ -35,20 +44,20 @@ final class AnswerServices {
             RefreshTools refresh) {
         return new AnswerLoop(new ModelCaller(memory, refresh),
                 new AnswerChecker(validator, new CitationMatcher()), new ToolLoopInspector(),
-                new PauseHandler(pending), new ToolSources(), memory,
-                new EarlierToolCitations(new CitationMatcher(), new ToolSources()));
+                new PauseHandler(pending, VAULT), new ToolSources(), memory,
+                new EarlierToolCitations(new CitationMatcher(), new ToolSources()), new OutputCheck());
     }
 
     /** A service for tests that never pause on a tool call. */
     static AnswerService of(ChatClient chat, Validator validator, ConversationMemory memory, SessionLock locks) {
         return new AnswerService(chat, memory, locks,
-                loop(memory, validator, mock(PendingToolCalls.class), ToolsFixture.refresh()), new DocumentSources());
+                loop(memory, validator, mock(PendingToolCalls.class), ToolsFixture.refresh()), new DocumentSources(), OPEN);
     }
 
     static DecisionService decisions(ChatClient resume, SessionLock locks, PendingToolCalls pending,
             ToolCallingManager manager, RefreshTools refresh, AnswerLoop loop) {
         var executor = new PausedCallExecutor(manager, ToolsFixture.contracts(), refresh);
-        return new DecisionService(resume, locks, pending, executor, loop);
+        return new DecisionService(resume, locks, pending, executor, loop, VAULT);
     }
 
     static Answer answer(AnswerService service, String question, String model, String sessionId) {

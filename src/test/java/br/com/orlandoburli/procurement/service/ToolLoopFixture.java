@@ -39,7 +39,7 @@ final class ToolLoopFixture {
 
     AnswerService service(ChatModel model, ToolCallingManager manager) {
         return new AnswerService(client(model, manager, true), memory, new SessionLock(), loop(),
-                new DocumentSources());
+                new DocumentSources(), AnswerServices.OPEN);
     }
 
     MockMvc mvc(ScriptedChatModel model) {

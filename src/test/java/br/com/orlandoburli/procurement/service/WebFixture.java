@@ -21,7 +21,7 @@ final class WebFixture {
 
     static ChatController chatController(ChatClient chat, ModelProperties models, ConversationMemory memory,
             SessionLock locks) {
-        return new ChatController(new ChatStreamService(chat, memory, locks), models);
+        return new ChatController(new ChatStreamService(chat, memory, locks, AnswerServices.OPEN), models);
     }
 
     static MockMvc mvc(ChatController chat, AnswerService answers, ModelProperties models) {

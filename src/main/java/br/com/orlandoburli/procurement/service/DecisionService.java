@@ -1,5 +1,7 @@
 package br.com.orlandoburli.procurement.service;
 
+import br.com.orlandoburli.procurement.component.guard.TokenVault;
+import br.com.orlandoburli.procurement.model.guard.TokenMap;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -33,14 +35,16 @@ public class DecisionService {
     private final PendingToolCalls pending;
     private final PausedCallExecutor executor;
     private final AnswerLoop loop;
+    private final TokenVault vault;
 
     public DecisionService(@Qualifier("resumeChatClient") ChatClient resume, SessionLock locks,
-            PendingToolCalls pending, PausedCallExecutor executor, AnswerLoop loop) {
+            PendingToolCalls pending, PausedCallExecutor executor, AnswerLoop loop, TokenVault vault) {
         this.resume = resume;
         this.locks = locks;
         this.pending = pending;
         this.executor = executor;
         this.loop = loop;
+        this.vault = vault;
     }
 
     public AnswerOutcome decide(String id, List<Decision> decisions) {
@@ -53,14 +57,17 @@ public class DecisionService {
             if (!pending.remove(id)) {
                 throw new PendingNotFoundException();
             }
-            List<Message> conversation = executor.execute(found, decisions);
-            return loop.run(new QuestionTurn(found.question(), found.model(), found.sessionId()), feedback -> {
+            TokenMap tokens = vault.of(id);
+            vault.drop(id);
+            List<Message> conversation = executor.execute(found, decisions, tokens);
+            var turn = new QuestionTurn(found.question(), found.model(), found.sessionId(), tokens);
+            return loop.run(turn, feedback -> {
                 var request = resume.prompt().messages(conversation);
                 if (feedback != null) {
                     request.messages(new SystemMessage(feedback));
                 }
                 return request;
-            }, turn -> found.sources());
+            }, seen -> found.sources());
         }
     }
 }

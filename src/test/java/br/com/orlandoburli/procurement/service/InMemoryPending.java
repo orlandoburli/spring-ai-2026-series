@@ -28,4 +28,9 @@ final class InMemoryPending implements PendingToolCalls {
     public boolean remove(String id) {
         return rows.remove(id) != null;
     }
+
+    @Override
+    public void removeSession(String sessionId) {
+        rows.values().removeIf(row -> row.sessionId().equals(sessionId));
+    }
 }

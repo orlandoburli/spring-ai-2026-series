@@ -1,5 +1,8 @@
 package br.com.orlandoburli.procurement.component.chat;
 
+import br.com.orlandoburli.procurement.component.guard.PersonalDataRedactor;
+import br.com.orlandoburli.procurement.component.guard.SessionRedaction;
+import br.com.orlandoburli.procurement.model.guard.TokenMap;
 import java.util.List;
 
 import org.springframework.ai.chat.messages.AssistantMessage;
@@ -22,14 +25,17 @@ public record ConversationMemory(SessionService sessions, SessionTurnAdvisor tur
         return sessions.getActiveMessages(sessionId);
     }
 
-    public void store(String sessionId, String question, String reply) {
-        store(sessionId, question, List.of(), reply);
+    public void store(String sessionId, String question, String reply, TokenMap tokens) {
+        store(sessionId, question, List.of(), reply, tokens);
     }
 
-    /** The turn of an accepted answer: the question, the tool calls and results, the reply. */
-    public void store(String sessionId, String question, List<Message> toolExchange, String reply) {
-        sessions.appendMessage(sessionId, new UserMessage(question));
-        toolExchange.forEach(message -> sessions.appendMessage(sessionId, message));
-        sessions.appendMessage(sessionId, new AssistantMessage(reply));
+    /**
+     * The turn of an accepted answer: the question, the tool calls and results, the reply.
+     * Everything passes the redaction, so the log never holds a full CPF.
+     */
+    public void store(String sessionId, String question, List<Message> toolExchange, String reply, TokenMap tokens) {
+        sessions.appendMessage(sessionId, new UserMessage(PersonalDataRedactor.forStorage(question, tokens)));
+        SessionRedaction.redact(toolExchange, tokens).forEach(message -> sessions.appendMessage(sessionId, message));
+        sessions.appendMessage(sessionId, new AssistantMessage(PersonalDataRedactor.forStorage(reply, tokens)));
     }
 }

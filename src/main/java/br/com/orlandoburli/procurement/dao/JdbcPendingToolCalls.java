@@ -74,6 +74,12 @@ public class JdbcPendingToolCalls implements PendingToolCalls {
         return db.sql("DELETE FROM pending_tool_call WHERE id = ?").param(id).update() == 1;
     }
 
+    @Override
+    public void removeSession(String sessionId) {
+        prepare();
+        db.sql("DELETE FROM pending_tool_call WHERE session_id = ?").param(sessionId).update();
+    }
+
     /** Creates the table on first use and drops what has expired. */
     private void prepare() {
         if (!tableExists) {

@@ -1,5 +1,9 @@
 package br.com.orlandoburli.procurement.component.answer;
 
+import java.util.Map;
+import org.springframework.ai.tool.ToolCallback;
+import br.com.orlandoburli.procurement.component.guard.GuardedTools;
+import br.com.orlandoburli.procurement.model.guard.TokenMap;
 import org.springframework.ai.chat.client.ChatClient.ChatClientRequestSpec;
 import org.springframework.ai.chat.client.ResponseEntity;
 import org.springframework.ai.chat.client.advisor.StructuredOutputValidationAdvisor;
@@ -22,7 +26,7 @@ import br.com.orlandoburli.procurement.tool.RefreshTools;
 public class ModelCaller {
 
     private final ConversationMemory memory;
-    private final RefreshTools refresh;
+    private final ToolCallback[] refresh;
 
     // Added per request, not as a default advisor: it does not support streaming, and
     // /chat uses the same ChatClient. Spring AI's default is three retries.
@@ -33,14 +37,16 @@ public class ModelCaller {
 
     public ModelCaller(ConversationMemory memory, RefreshTools refresh) {
         this.memory = memory;
-        this.refresh = refresh;
+        this.refresh = GuardedTools.wrap(refresh);
     }
 
     ResponseEntity<ChatResponse, Answer> ask(ChatClientRequestSpec request, QuestionTurn turn, TurnLog seen) {
         return request
             .options(ChatOptions.builder().model(turn.model()))
             // Only /answer can pause for a decision, so only it offers the refresh tool.
-            .tools(refresh)
+            .tools((Object[]) refresh)
+            .toolContext(Map.of(TokenMap.KEY, turn.tokens()))
+            .advisors(advisors -> advisors.param(TokenMap.KEY, turn.tokens()))
             .advisors(schemaValidation, memory.turns(), TurnRecorder.outsideTheLoop(), TurnRecorder.insideTheLoop())
             .advisors(SessionAdvisors.session(turn.sessionId()))
             .advisors(advisors -> advisors.param(TurnLog.KEY, seen))

@@ -1,5 +1,7 @@
 package br.com.orlandoburli.procurement.component.answer;
 
+import br.com.orlandoburli.procurement.component.guard.PersonalDataRedactor;
+import br.com.orlandoburli.procurement.component.guard.TokenVault;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -30,8 +32,11 @@ public class PauseHandler {
 
     private final PendingToolCalls pending;
 
-    public PauseHandler(PendingToolCalls pending) {
+    private final TokenVault vault;
+
+    public PauseHandler(PendingToolCalls pending, TokenVault vault) {
         this.pending = pending;
+        this.vault = vault;
     }
 
     AnswerOutcome pause(QuestionTurn turn, TurnLog seen, ChatResponse response, RetrievedSources sources) {
@@ -44,13 +49,14 @@ public class PauseHandler {
         Set<String> awaiting = Set.copyOf(ToolCallDecisions.awaitingDecision(response));
         String id = pending.save(new PendingCalls(turn.sessionId(), turn.question(), turn.model(), seen.prompt(),
                 reply, awaiting, sources));
+        vault.keep(id, turn.tokens());
 
         List<String> keys = ToolCallDecisions.toolCallKeys(reply);
         List<PendingCallView> calls = new ArrayList<>();
         for (int i = 0; i < keys.size(); i++) {
             if (awaiting.contains(keys.get(i))) {
                 AssistantMessage.ToolCall call = reply.getToolCalls().get(i);
-                calls.add(new PendingCallView(keys.get(i), call.name(), arguments(call.arguments())));
+                calls.add(new PendingCallView(keys.get(i), call.name(), arguments(PersonalDataRedactor.mask(call.arguments(), turn.tokens()))));
             }
         }
         return new Paused(turn.sessionId(), new PendingDecision(id, calls));
