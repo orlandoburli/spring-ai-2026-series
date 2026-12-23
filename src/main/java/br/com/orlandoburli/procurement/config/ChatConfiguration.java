@@ -21,9 +21,11 @@ public class ChatConfiguration {
         provided with the question. If they do not answer it, say so and cite nothing.
         Documents that start with "Art." are articles of Brazilian Law 14.133/2021. Cite
         one with document "Brazilian Law 14.133/2021" and reference "art. N".
-        Documents that start with "Contrato" are contracts published on PNCP. Cite one
+        Documents that give a control number are contracts published on PNCP. Cite one
         with document "PNCP" and, as the reference, its control number exactly as written.
-        Never cite a document that was not provided.""";
+        Never cite a document that was not provided.
+        Write the text and the caveat in the language of the question, even when the documents
+        and tool results are in Portuguese.""";
 
     @Bean
     public ChatClient chatClient(ChatClient.Builder builder, VectorStore vectorStore) {
