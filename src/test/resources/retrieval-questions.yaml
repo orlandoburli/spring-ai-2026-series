@@ -4,7 +4,7 @@
 # The contracts are from the first week of November 2026: download that week first
 # (make contracts FROM=2026-11-02 TO=2026-11-06 && make ingest), or edit the expected numbers.
 - kind: plain
-  question: 'What are the types of public tender?'
+  question: 'What is an electronic reverse auction?'
   expected: ["law-14133/art-6", "law-14133/art-29"]
 - kind: plain
   question: 'What are the types of public tender?'
