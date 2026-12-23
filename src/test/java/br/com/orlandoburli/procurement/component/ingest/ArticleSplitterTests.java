@@ -27,7 +27,7 @@ class ArticleSplitterTests {
     }
 
     private static Norm norm(@Nullable ArticleRange articles) {
-        return new Norm("law-14133", "Lei 14.133/2021", NormType.LAW, "sample.htm", "-", articles, false);
+        return new Norm("law-14133", "Law 14.133/2021", NormType.LAW, "sample.htm", "-", articles, false);
     }
 
     @Test
@@ -66,7 +66,7 @@ class ArticleSplitterTests {
         List<Document> articles = split();
 
         assertThat(articles.get(0).getText())
-            .isEqualTo("Lei 14.133/2021\nArt. 1º Esta Lei estabelece normas gerais de licitação.");
+            .isEqualTo("Law 14.133/2021\nArt. 1º Esta Lei estabelece normas gerais de licitação.");
         assertThat(articles.get(1).getText()).contains("I - alienação de bens;");
         assertThat(articles.get(3).getText()).contains("Art. 337-E.", "Artigo de outra lei");
     }

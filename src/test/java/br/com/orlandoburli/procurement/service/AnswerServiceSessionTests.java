@@ -33,10 +33,10 @@ class AnswerServiceSessionTests {
     void storesOneTurnForARetriedQuestion() {
         RecordingChatModel model = new RecordingChatModel(BLANK_TEXT, VALID);
 
-        service(model).answer("Quando é dispensável?", "m", "s1");
+        service(model).answer("When can it be waived?", "m", "s1");
 
         assertThat(sessions.getActiveMessages("s1")).extracting(Message::getText)
-            .containsExactly("Quando é dispensável?", "A licitação é dispensável nos casos do art. 75.");
+            .containsExactly("When can it be waived?", "The tender can be waived in the cases of art. 75.");
         assertThat(locks.size()).isZero();
     }
 
@@ -56,24 +56,24 @@ class AnswerServiceSessionTests {
         RecordingChatModel model = new RecordingChatModel(VALID, VALID);
         AnswerService service = service(model);
 
-        service.answer("primeira", "m", "s1");
-        service.answer("segunda", "m", "s1");
+        service.answer("first", "m", "s1");
+        service.answer("second", "m", "s1");
 
         assertThat(model.prompts.get(1).getInstructions()).extracting(Message::getText)
             .hasSize(3)
-            .startsWith("primeira", "A licitação é dispensável nos casos do art. 75.");
+            .startsWith("first", "The tender can be waived in the cases of art. 75.");
     }
 
     @Test
     void sendsTheSessionIdBackAndCreatesOneWhenMissing() throws Exception {
         MockMvc mvc = mvc(new RecordingChatModel(VALID, VALID));
 
-        String created = mvc.perform(get("/answer").param("q", "primeira"))
+        String created = mvc.perform(get("/answer").param("q", "first"))
             .andExpect(status().isOk())
             .andReturn().getResponse().getHeader(SessionIds.HEADER);
 
         assertThat(created).isNotBlank();
-        String returned = mvc.perform(get("/answer").param("q", "segunda").header(SessionIds.HEADER, created))
+        String returned = mvc.perform(get("/answer").param("q", "second").header(SessionIds.HEADER, created))
             .andReturn().getResponse().getHeader(SessionIds.HEADER);
         assertThat(returned).isEqualTo(created);
         assertThat(sessions.getActiveMessages(created)).hasSize(4);

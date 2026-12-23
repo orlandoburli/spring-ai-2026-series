@@ -16,7 +16,7 @@ public final class References {
 
     // "art. 75", "Art 6º", "artigo 44-A", "artigos 75"
     private static final Pattern ARTICLE =
-            Pattern.compile("(?i)\\bart(?:\\.|igos?)?\\s*(\\d{1,3})(?!\\d)(?:º|°)?(?:-([A-Z])\\b)?");
+            Pattern.compile("(?i)\\bart(?:\\.|igos?|icles?)?\\s*(\\d{1,3})(?!\\d)(?:º|°)?(?:-([A-Z])\\b)?");
 
     private References() {
     }

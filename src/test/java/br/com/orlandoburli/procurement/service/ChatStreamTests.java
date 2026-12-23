@@ -35,7 +35,7 @@ class ChatStreamTests {
     void chatStoresTheQuestionAsTypedAndTheStreamedReply() throws Exception {
         MockMvc mvc = WebFixture.mvc(controller(new RecordingChatModel("Sim.")));
 
-        var started = mvc.perform(get("/chat").param("q", "Posso dispensar?").header(SessionIds.HEADER, "s2"))
+        var started = mvc.perform(get("/chat").param("q", "Can I waive it?").header(SessionIds.HEADER, "s2"))
             .andExpect(request().asyncStarted())
             .andReturn();
         started.getAsyncResult(5_000);
@@ -43,7 +43,7 @@ class ChatStreamTests {
 
         // Without the retrieved documents that the RAG advisor adds to the prompt.
         assertThat(sessions.getActiveMessages("s2")).extracting(Message::getText)
-            .containsExactly("Posso dispensar?", "Sim.");
+            .containsExactly("Can I waive it?", "Sim.");
         assertThat(locks.size()).isZero();
     }
 

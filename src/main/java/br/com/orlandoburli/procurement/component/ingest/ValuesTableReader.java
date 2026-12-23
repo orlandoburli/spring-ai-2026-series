@@ -43,7 +43,7 @@ public class ValuesTableReader {
             String provision = annex.provisions().get(i).replaceFirst("^Art\\.", "art.");
             rows.add(Document.builder()
                 .id(stableId(decree.id(), provision))
-                .text("%s, %s: valor atualizado para %d pelo %s: %s"
+                .text("%s, %s: updated value for %d by %s: %s"
                     .formatted(law.title(), provision, appliesFrom, decree.title(), annex.values().get(i)))
                 .metadata(metadata(pdf, decree, annex.provisions().get(i), provision))
                 .build());

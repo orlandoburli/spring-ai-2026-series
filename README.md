@@ -45,7 +45,7 @@ make start                                    # creates .env on first run; put O
 make contracts FROM=2026-11-02 TO=2026-11-02  # download one day of PNCP contracts
 make law                                      # download Brazilian Law 14.133/2021 and the other norms
 make ingest                                   # embed all of it into pgvector
-make ask Q="What is a pregão eletrônico?"     # stream an answer
+make ask Q="What are the types of public tender?"     # stream an answer
 make ask-json Q="Which law governs public procurement in Brazil?"
 make compare                                  # measure retrieval (needs Java 25, see part 4)
 make stop                                     # stop the app
@@ -56,9 +56,9 @@ make clean                                    # also delete target/
 
 ```bash
 make new-session
-make ask-json Q="Até quanto uma prefeitura pode comprar sem licitação em 2026?"
-make ask-json Q="E para obras?"
-make ask-json Q="Qual artigo da lei trata disso?"
+make ask-json Q="Up to what amount can a city hall buy without a public tender in 2026?"
+make ask-json Q="And for public works?"
+make ask-json Q="Which article of the law covers that?"
 ```
 
 `make start` checks that `OPENCODE_API_KEY` is set, then runs `docker compose up --build -d app`, which also starts PostgreSQL with pgvector. The first start builds the image and takes a few minutes. Use `make status` and `make logs` to see what is running.
@@ -126,7 +126,7 @@ Both endpoints answer from the documents in pgvector. Run `make ingest` first: w
 **A model per request.** `model` is optional. It must be the default or one of `assistant.models.allowed` in `application.yaml` (`deepseek-v4.1-flash`, `kimi-k3`, `qwen3.8-flash`); anything else gets HTTP 400, so callers cannot choose a price you did not approve. The default follows `OPENCODE_MODEL`.
 
 ```bash
-make ask-json Q="Quando a licitação é dispensável?" MODEL=kimi-k3
+make ask-json Q="When can a public tender be waived?" MODEL=kimi-k3
 ```
 
 **Validated output.** `/answer` sends the JSON schema of the `Answer` record to the provider and then checks the reply twice: `StructuredOutputValidationAdvisor` checks its shape, and Bean Validation checks its content. Each layer retries once, telling the model what was wrong, so one question costs at most four calls. A reply that still fails gets HTTP 502. A long answer can take more than a minute, so `application.yaml` raises the client timeout to 5 minutes and lets the SDK repeat a failed request only once.
@@ -177,10 +177,10 @@ Coming from part 3, run `make law && make ingest`. The old law rows are replaced
 **Conversations.** `/chat` and `/answer` take an optional `X-Session-Id` header and send it back, with a new id when the request had none. Each session is an event log in PostgreSQL (`AI_SESSION` and `AI_SESSION_EVENT`). Over HTTP:
 
 ```bash
-curl -si -G localhost:8080/answer --data-urlencode "q=E para obras?" -H "X-Session-Id: my-conversation"
+curl -si -G localhost:8080/answer --data-urlencode "q=And for public works?" -H "X-Session-Id: my-conversation"
 ```
 
-**Follow-ups.** When a session has earlier turns, one more model call rewrites "E para obras?" into a standalone question, using the last three turns, before the search.
+**Follow-ups.** When a session has earlier turns, one more model call rewrites "And for public works?" into a standalone question, using the last three turns, before the search.
 
 **One turn per question.** Both endpoints store the question and the reply together, once there is a reply: `/answer` when an answer passes validation, `/chat` when the stream completes. Retried attempts, 502 responses and streams that fail or are cancelled store nothing. Validation also rejects `HIGH` confidence with no citations, since a bad answer that passes becomes history for the next question.
 

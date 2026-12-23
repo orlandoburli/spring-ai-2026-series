@@ -16,26 +16,26 @@ class CitationMatcherTests {
     private final CitationMatcher matcher = new CitationMatcher();
 
     private final RetrievedSources sources = new DocumentSources().of(List.of(
-            document("Lei 14.133/2021\nArt. 75. É dispensável a licitação:", Map.of("title", "Lei 14.133/2021")),
-            document("Decreto 11.462/2023\nArt. 5º O procedimento", Map.of("title", "Decreto 11.462/2023")),
-            document("Lei 14.133/2021, art. 184-A: valor atualizado",
-                    Map.of("title", "Decreto 12.807/2025", "targetArticle", 184, "targetSuffix", "A")),
-            document("Contrato x", Map.of("controlNumber", "00394460000141-2-000123/2026"))));
+            document("Law 14.133/2021\nArt. 75. É dispensável a licitação:", Map.of("title", "Law 14.133/2021")),
+            document("Decree 11.462/2023\nArt. 5º O procedimento", Map.of("title", "Decree 11.462/2023")),
+            document("Law 14.133/2021, art. 184-A: valor atualizado",
+                    Map.of("title", "Decree 12.807/2025", "targetArticle", 184, "targetSuffix", "A")),
+            document("Contract x", Map.of("controlNumber", "00394460000141-2-000123/2026"))));
 
     @Test
     void acceptsAnArticleOnlyFromTheNormThatWasRetrieved() {
-        assertThat(matcher.matches(new Citation("Lei 14.133/2021", "art. 75, II"), sources)).isTrue();
-        assertThat(matcher.matches(new Citation("Lei nº 14.133/2021", "artigo 75"), sources)).isTrue();
-        assertThat(matcher.matches(new Citation("Decreto 11.462/2023", "art. 5º"), sources)).isTrue();
-        assertThat(matcher.matches(new Citation("Lei 14.133/2021", "art. 5"), sources)).isFalse();
-        assertThat(matcher.matches(new Citation("Decreto 11.462/2023", "art. 75"), sources)).isFalse();
-        assertThat(matcher.matches(new Citation("Lei Complementar 123/2006", "art. 44"), sources)).isFalse();
+        assertThat(matcher.matches(new Citation("Law 14.133/2021", "art. 75, II"), sources)).isTrue();
+        assertThat(matcher.matches(new Citation("Law No. 14.133/2021", "artigo 75"), sources)).isTrue();
+        assertThat(matcher.matches(new Citation("Decree 11.462/2023", "art. 5º"), sources)).isTrue();
+        assertThat(matcher.matches(new Citation("Law 14.133/2021", "art. 5"), sources)).isFalse();
+        assertThat(matcher.matches(new Citation("Decree 11.462/2023", "art. 75"), sources)).isFalse();
+        assertThat(matcher.matches(new Citation("Complementary Law 123/2006", "art. 44"), sources)).isFalse();
     }
 
     @Test
     void acceptsAValuesRowForTheArticleItUpdates() {
-        assertThat(matcher.matches(new Citation("Decreto 12.807/2025", "Anexo, art. 184-A"), sources)).isTrue();
-        assertThat(matcher.matches(new Citation("Decreto 12.807/2025", "Anexo, art. 75"), sources)).isFalse();
+        assertThat(matcher.matches(new Citation("Decree 12.807/2025", "Anexo, art. 184-A"), sources)).isTrue();
+        assertThat(matcher.matches(new Citation("Decree 12.807/2025", "Anexo, art. 75"), sources)).isFalse();
     }
 
     @Test

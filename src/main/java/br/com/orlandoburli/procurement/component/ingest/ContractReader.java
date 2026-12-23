@@ -50,17 +50,17 @@ public class ContractReader {
         }
 
         String text = """
-            Contrato %s
-            Órgão: %s (CNPJ %s), %s/%s
-            Fornecedor: %s
-            Objeto: %s
-            Valor global: %s
-            Assinatura: %s""".formatted(
+            Contract %s
+            Agency: %s (CNPJ %s), %s/%s
+            Supplier: %s
+            Subject: %s
+            Total value: %s
+            Signed on: %s""".formatted(
                 c.controlNumber(),
                 agency.name(), agency.cnpj(), orUnknown(city), orUnknown(state),
                 orUnknown(c.supplierName()),
                 orUnknown(object),
-                c.totalValue() == null ? "não informado" : "R$ " + c.totalValue().toPlainString(),
+                c.totalValue() == null ? "not informed" : "R$ " + c.totalValue().toPlainString(),
                 orUnknown(c.signedOn()));
 
         // Metadata values cannot be null, so a missing field has no key.
@@ -88,6 +88,6 @@ public class ContractReader {
     }
 
     private static String orUnknown(@Nullable Object value) {
-        return value == null || value.toString().isBlank() ? "não informado" : value.toString();
+        return value == null || value.toString().isBlank() ? "not informed" : value.toString();
     }
 }
