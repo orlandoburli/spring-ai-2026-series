@@ -68,7 +68,7 @@ public class AnswerLoop {
                 return pauses.pause(turn, seen, last, retrieved.apply(seen));
             }
             List<String> problems = answer == null
-                ? List.of("the reply was not JSON matching the schema")
+                ? List.of(InvalidAnswerException.UNREADABLE)
                 : checker.problems(answer, () -> toolSources.add(retrieved.apply(seen), seen.toolExchange()));
             if (answer != null && !problems.isEmpty() && attempt == MAX_ATTEMPTS) {
                 RetrievedSources sources = toolSources.add(retrieved.apply(seen), seen.toolExchange());

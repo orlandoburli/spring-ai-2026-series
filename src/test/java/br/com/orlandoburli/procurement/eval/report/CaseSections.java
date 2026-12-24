@@ -19,6 +19,16 @@ final class CaseSections {
                 runs -> runs.stream().noneMatch(CaseSections::passed)
                         && runs.stream().noneMatch(CaseSections::broke),
                 run -> !passed(run));
+        retries(report, cases);
+    }
+
+    /** Listed even when the second reply was fine, so that a growing number gets noticed. */
+    private static void retries(StringBuilder report, List<List<RunResult>> cases) {
+        var retried = cases.stream().flatMap(List::stream).filter(RunResult::retried).map(RunResult::id).toList();
+        if (!retried.isEmpty()) {
+            report.append("\n## Unreadable replies asked again (").append(retried.size()).append(")\n- ")
+                .append(String.join("\n- ", retried)).append('\n');
+        }
     }
 
     private static boolean broke(RunResult run) {
