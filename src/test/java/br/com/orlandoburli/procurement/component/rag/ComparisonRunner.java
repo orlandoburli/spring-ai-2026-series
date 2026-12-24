@@ -3,7 +3,6 @@ package br.com.orlandoburli.procurement.component.rag;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -42,7 +41,7 @@ final class ComparisonRunner {
                     List<Document> documents = retrieval.retrieve(question.question());
                     Duration time = Duration.ofNanos(System.nanoTime() - start);
                     boolean answered = documents.stream()
-                        .map(ComparisonRunner::key)
+                        .map(DocumentKeys::of)
                         .anyMatch(question.expected()::contains);
                     return new ComparisonRun(number, answered, time);
                 }));
@@ -53,17 +52,5 @@ final class ComparisonRunner {
             }
             return runs;
         }
-    }
-
-    private static String key(Document document) {
-        Map<String, Object> metadata = document.getMetadata();
-        if (metadata.get("controlNumber") instanceof String number) {
-            return "pncp/" + number;
-        }
-        if (metadata.get("provision") instanceof String provision) {
-            return metadata.get("norm") + "/" + provision;
-        }
-        Object suffix = metadata.get("suffix");
-        return metadata.get("norm") + "/art-" + metadata.get("article") + (suffix == null ? "" : "-" + suffix);
     }
 }

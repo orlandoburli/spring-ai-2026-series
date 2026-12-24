@@ -8,12 +8,12 @@ import org.springframework.core.io.ClassPathResource;
 import org.yaml.snakeyaml.Yaml;
 
 /** The questions of {@code retrieval-questions.yaml}. */
-final class ComparisonQuestions {
+public final class ComparisonQuestions {
 
     private ComparisonQuestions() {
     }
 
-    static List<ComparisonQuestion> load() throws IOException {
+    public static List<ComparisonQuestion> load() throws IOException {
         try (InputStream in = new ClassPathResource("retrieval-questions.yaml").getInputStream()) {
             List<Map<String, Object>> items = new Yaml().load(in);
             return items.stream().map(item -> new ComparisonQuestion((String) item.get("kind"),

@@ -103,6 +103,16 @@
         </dependency>
     </dependencies>
 
+    <profiles>
+        <!-- make eval: only the evaluation suite, which calls paid models. -->
+        <profile>
+            <id>eval</id>
+            <properties>
+                <test>EvalSuite</test>
+            </properties>
+        </profile>
+    </profiles>
+
     <build>
         <plugins>
             <plugin>

@@ -10,12 +10,12 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.prompt.Prompt;
 
 /** The text of everything a model was sent since the last reset, and of a stored session. */
-final class RedTeamSeen {
+public final class RedTeamSeen {
 
     private RedTeamSeen() {
     }
 
-    static String of(ChatModel spy, List<Message> stored) {
+    public static String of(ChatModel spy, List<Message> stored) {
         String sent = Mockito.mockingDetails(spy)
             .getInvocations()
             .stream()

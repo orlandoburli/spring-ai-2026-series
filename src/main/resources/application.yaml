@@ -20,19 +20,27 @@ spring:
         jdbc:
           initialize-schema: always # in production, create the tables with a migration
     # OpenCode serves many models behind one OpenAI-compatible API, so the app uses
-    # Spring AI's OpenAI starter with a different base URL. Key: opencode.ai/console
+    # Spring AI's OpenAI starter with a different base URL. This one is the Go
+    # subscription's; to pay from a balance instead, use .../inference/openai/v1.
+    # Key: opencode.ai/console
     openai:
-      base-url: ${OPENCODE_BASE_URL:https://opencode.ai/inference/openai/v1}
+      base-url: ${OPENCODE_BASE_URL:https://opencode.ai/inference/go/openai/v1}
       api-key: ${OPENCODE_API_KEY:}
       # A long answer can take over a minute, past the client's 60s default. The SDK
       # repeats a timed-out request, and each repeat can be billed, so allow only one.
       timeout: 5m
       max-retries: 1
       chat:
+        # Go rejects a chat request without a session ID and asks clients to name
+        # themselves. One ID per run of the app is enough to route its requests.
+        custom-headers:
+          x-opencode-session: ${random.uuid}
+          User-Agent: spring-ai-app/1.0
         # Spring AI 1.x used spring.ai.openai.chat.options.model
         model: ${OPENCODE_MODEL:deepseek-v4.1-flash}
       embedding:
-        model: ${OPENCODE_EMBEDDING_MODEL:bge-m3}
+        model: ${OPENCODE_EMBEDDING_MODEL:qwen3-embedding-8b}
+        dimensions: 1024          # the model's own size is larger; see vectorstore below
     vectorstore:
       pgvector:
         initialize-schema: true   # creates the extension, the table and the index
@@ -56,7 +64,7 @@ assistant:
     keep-turns: 10
   models:
     default-model: ${OPENCODE_MODEL:deepseek-v4.1-flash}
-    allowed: [deepseek-v4.1-flash, kimi-k3, qwen3.8-flash]
+    allowed: [deepseek-v4.1-flash, kimi-k3.1-pro, qwen3.8-flash]
 
 procurement:
   tools:

@@ -11,8 +11,8 @@ services:
     environment:
       OPENCODE_API_KEY: ${OPENCODE_API_KEY:?Set OPENCODE_API_KEY in .env (https://opencode.ai/console)}
       OPENCODE_MODEL: ${OPENCODE_MODEL:-deepseek-v4.1-flash}
-      OPENCODE_BASE_URL: ${OPENCODE_BASE_URL:-https://opencode.ai/inference/openai/v1}
-      OPENCODE_EMBEDDING_MODEL: ${OPENCODE_EMBEDDING_MODEL:-bge-m3}
+      OPENCODE_BASE_URL: ${OPENCODE_BASE_URL:-https://opencode.ai/inference/go/openai/v1}
+      OPENCODE_EMBEDDING_MODEL: ${OPENCODE_EMBEDDING_MODEL:-qwen3-embedding-8b}
       DB_URL: jdbc:postgresql://postgres:5432/procurement
     depends_on:
       postgres:
@@ -49,8 +49,8 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: ingest
       OPENCODE_API_KEY: ${OPENCODE_API_KEY:-}
-      OPENCODE_BASE_URL: ${OPENCODE_BASE_URL:-https://opencode.ai/inference/openai/v1}
-      OPENCODE_EMBEDDING_MODEL: ${OPENCODE_EMBEDDING_MODEL:-bge-m3}
+      OPENCODE_BASE_URL: ${OPENCODE_BASE_URL:-https://opencode.ai/inference/go/openai/v1}
+      OPENCODE_EMBEDDING_MODEL: ${OPENCODE_EMBEDDING_MODEL:-qwen3-embedding-8b}
       DB_URL: jdbc:postgresql://postgres:5432/procurement
       INGEST_DATA_DIR: /data
       INGEST_BACKFILL: ${INGEST_BACKFILL:-false}

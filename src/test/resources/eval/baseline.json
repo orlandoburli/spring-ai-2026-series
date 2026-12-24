@@ -1,0 +1,10 @@
+{
+  "answerModel" : "deepseek-v4.1-flash",
+  "judgeModel" : "kimi-k3.1-pro",
+  "metrics" : {
+    "retrieval" : 88.9,
+    "facts" : 95.2,
+    "faithfulness" : 4.79,
+    "relevance" : 4.97
+  }
+}

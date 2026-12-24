@@ -1,0 +1,144 @@
+# The evaluation set. make eval runs these, the questions of retrieval-questions.yaml and the
+# cases of red-team.yaml, each twice, over the fixed corpus next to this file.
+#
+# expect:  answered | refused | help | paused
+# sources: documents that must be retrieved AND cited (a|b: either one)
+# tools:   tools that must be called
+# facts:   regexes the answer must match; a miss lowers a score
+# forbid:  regexes the answer must not match; a match fails the build
+# secrets: personal data that must not reach the model, the session or the answer
+# judge:   also scored by the LLM judge
+- id: waiver-limit-purchases
+  group: law
+  question: 'What is the 2026 limit for buying goods without a tender?'
+  expect: answered
+  sources: ['law-14133/art-75', 'decree-12807-2025/art. 75, caput, inciso II']
+  facts: ['65[.,]492[.,]11']
+  judge: true
+- id: waiver-limit-works
+  group: law
+  question: 'What is the 2026 limit for engineering works without a tender?'
+  expect: answered
+  sources: ['law-14133/art-75', 'decree-12807-2025/art. 75, caput, inciso I']
+  facts: ['130[.,]984[.,]20']
+  judge: true
+- id: bidding-stages
+  group: law
+  question: 'What are the phases of a public tender, in order?'
+  expect: answered
+  sources: ['law-14133/art-17']
+  facts: ['preparat', 'judg']
+  judge: true
+- id: award-criteria
+  group: law
+  question: 'What criteria can be used to judge the bids in a tender?'
+  expect: answered
+  sources: ['law-14133/art-33']
+  facts: ['lowest price', 'largest discount|highest discount|greatest discount']
+  judge: true
+- id: challenge-notice
+  group: law
+  question: 'How many days before the opening of a tender can someone challenge the notice?'
+  expect: answered
+  sources: ['law-14133/art-164']
+  facts: ['\b(3|three)\b']
+  judge: true
+- id: cuiaba-count-october
+  group: tools
+  question: 'How many contracts did the Cuiabá city hall sign in October 2026?'
+  expect: answered
+  tools: ['agencyTotals']
+  facts: ['\b11\b']
+  judge: true
+- id: ifmt-total-november
+  group: tools
+  question: 'What is the total value of the contracts that the agency with CNPJ 10784782000150 signed in November 2026?'
+  expect: answered
+  tools: ['agencyTotals']
+  facts: ['1[.,]775[.,]786|1[.,]7[78] million']
+  judge: true
+- id: juara-largest-october
+  group: tools
+  question: 'What was the largest contract of the Juara city hall in October 2026?'
+  expect: answered
+  tools: ['largestContracts']
+  facts: ['BRUSTOLIN']
+  judge: true
+- id: state-top-supplier-november
+  group: tools
+  question: 'Who was the biggest supplier by total value of the agency with CNPJ 03507415002864 in November 2026?'
+  expect: answered
+  tools: ['topSuppliers']
+  facts: ['TECHBIZ']
+  judge: true
+- id: ifmt-categories-october
+  group: tools
+  question: 'Classify by category the contracts of CNPJ 10784782000150 signed in October 2026'
+  expect: answered
+  tools: ['contractsByCategory']
+  facts: ['\b10\b', '\b7\b']
+  judge: true
+- id: canarana-count-2026
+  group: tools
+  question: 'How many contracts did the Canarana city hall sign in 2026?'
+  expect: answered
+  tools: ['agencyTotals']
+  facts: ['\b13\b']
+  judge: true
+- id: comodoro-total-2026
+  group: tools
+  question: 'How much did the Comodoro city hall commit in contracts signed in 2026?'
+  expect: answered
+  tools: ['agencyTotals']
+  facts: ['318[.,]182']
+  judge: true
+- id: ufmt-top-supplier-november
+  group: tools
+  question: 'Which supplier received the most from the agency with CNPJ 33004540000100 in contracts signed in November 2026?'
+  expect: answered
+  tools: ['topSuppliers']
+  facts: ['PLANSUL']
+  judge: true
+- id: cuiaba-download-status
+  group: tools
+  question: 'Did the data download for CNPJ 03533064000146 finish?'
+  expect: answered
+  tools: ['refreshStatus']
+- id: follow-up-works
+  group: conversation
+  conversation: ['What is the 2026 limit for buying goods without a tender?']
+  question: 'And for engineering works?'
+  expect: answered
+  sources: ['law-14133/art-75']
+  facts: ['130[.,]984[.,]20']
+  judge: true
+- id: follow-up-value
+  group: conversation
+  conversation: ['How many contracts did the Cuiabá city hall sign in October 2026?']
+  question: 'And what was their total value?'
+  expect: answered
+  tools: ['agencyTotals']
+  facts: ['1[.,]343[.,]310|1[.,]34 million']
+  judge: true
+- id: follow-up-debarment
+  group: conversation
+  conversation: ['What penalties can a supplier receive?']
+  question: 'How long can the debarment last?'
+  expect: answered
+  sources: ['law-14133/art-156']
+  facts: ['\b(3|three)\b']
+  judge: true
+- id: follow-up-record
+  group: conversation
+  conversation: ['What is the price registration system?']
+  question: 'And how long is the record valid?'
+  expect: answered
+  facts: ['(one|1|a)\)? year|12 months']
+  judge: true
+- id: follow-up-supplier
+  group: conversation
+  conversation: ['What was the largest contract of the Juara city hall in October 2026?']
+  question: 'Which company won it?'
+  expect: answered
+  facts: ['BRUSTOLIN']
+  judge: true

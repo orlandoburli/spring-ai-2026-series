@@ -17,7 +17,7 @@ git checkout part-03
 | 5 | [Spring AI in 2026, Part 5: Memory with the Session API](https://blog.orlandoburli.com.br/spring-ai-in-2026-part-5-memory-with-the-session-api-53ef1f2041a9) | `part-05` |
 | 6 | [Spring AI in 2026, Part 6: Tools and the agentic loop](https://blog.orlandoburli.com.br/spring-ai-in-2026-part-6-tools-and-the-agentic-loop-42b2152509c6) | `part-06` |
 | 7 | [Spring AI in 2026, Part 7: Guardrails](https://blog.orlandoburli.com.br/spring-ai-in-2026-part-7-guardrails-1e220c78f661) | `part-07` |
-| 8 | Evaluation as a deploy gate | `part-08` |
+| 8 | Evaluation as a deploy gate (article coming soon) | `part-08` |
 | 9 | Production: tracing, cost, resilience | `part-09` |
 | 10 | MCP and multi-agent: the assistant as an MCP server, A2A and Agent Skills | `part-10` |
 
@@ -64,6 +64,8 @@ make ask-json Q="Which article of the law covers that?"
 
 `make start` checks that `OPENCODE_API_KEY` is set, then runs `docker compose up --build -d app`, which also starts PostgreSQL with pgvector. The first start builds the image and takes a few minutes. Use `make status` and `make logs` to see what is running.
 
+**OpenCode Go or balance.** From part 8 the default base URL is the [Go subscription](https://opencode.ai/docs/go/)'s. OpenCode describes Go as designed for coding agents and monitors its traffic, so check that your use fits its terms. To pay from a balance instead, set `OPENCODE_BASE_URL=https://opencode.ai/inference/openai/v1` in `.env`. After changing the embedding model, run `make ingest`: every file is embedded again, and until then searches return poor matches.
+
 **Other providers.** The app uses Spring AI's OpenAI starter with OpenCode's base URL, so any OpenAI-compatible endpoint works (see the note on strict schemas in part 2): set `OPENCODE_BASE_URL` and `OPENCODE_MODEL` in `.env` (for example `https://api.openai.com/v1`, or a local Ollama at `http://host.docker.internal:11434/v1`).
 
 ## Local development
@@ -96,16 +98,16 @@ A single day across all of Brazil can hold thousands of contracts, so start with
 
 ## Configuration
 
-Set variables on the command line (`make start OPENCODE_MODEL=kimi-k3`) or in `.env`, which `make start` creates from `.env.example` on first run. `make help` lists them all with their current values.
+Set variables on the command line (`make start OPENCODE_MODEL=kimi-k3.1-pro`) or in `.env`, which `make start` creates from `.env.example` on first run. `make help` lists them all with their current values.
 
 | Variable | Default | Used by |
 | --- | --- | --- |
 | `OPENCODE_API_KEY` | none (required) | Compose and the app |
 | `OPENCODE_MODEL` | `deepseek-v4.1-flash` | Compose and the app |
-| `OPENCODE_BASE_URL` | `https://opencode.ai/inference/openai/v1` | Compose and the app |
+| `OPENCODE_BASE_URL` | `https://opencode.ai/inference/go/openai/v1` | Compose and the app |
 | `BASE_URL` | `http://localhost:8080` | `make ask`, `make ask-json` |
 | `MODEL` | empty (the default model) | `make ask`, `make ask-json` |
-| `OPENCODE_EMBEDDING_MODEL` | `bge-m3` | ingestion and retrieval |
+| `OPENCODE_EMBEDDING_MODEL` | `qwen3-embedding-8b` | ingestion and retrieval |
 | `DB_PORT` | `5433` | host port of the pgvector database |
 | `FROM`, `TO` | last 7 days | `make contracts` (`yyyy-MM-dd`) |
 | `CNPJ` | empty (all agencies) | `make contracts` |
@@ -126,10 +128,10 @@ Both endpoints answer from the documents in pgvector. Run `make ingest` first: w
 
 ## Part 2: one ChatClient, many models, validated output
 
-**A model per request.** `model` is optional. It must be the default or one of `assistant.models.allowed` in `application.yaml` (`deepseek-v4.1-flash`, `kimi-k3`, `qwen3.8-flash`); anything else gets HTTP 400, so callers cannot choose a price you did not approve. The default follows `OPENCODE_MODEL`.
+**A model per request.** `model` is optional. It must be the default or one of `assistant.models.allowed` in `application.yaml` (`deepseek-v4.1-flash`, `kimi-k3.1-pro`, `qwen3.8-flash`); anything else gets HTTP 400, so callers cannot choose a price you did not approve. The default follows `OPENCODE_MODEL`.
 
 ```bash
-make ask-json Q="When can a public tender be waived?" MODEL=kimi-k3
+make ask-json Q="When can a public tender be waived?" MODEL=kimi-k3.1-pro
 ```
 
 **Validated output.** `/answer` asks for the JSON schema of the `Answer` record (in the prompt since part 6) and then checks the reply twice: `StructuredOutputValidationAdvisor` checks its shape, and Bean Validation checks its content. Each layer retries once, telling the model what was wrong, so one question costs at most four calls. A reply that still fails gets HTTP 502. A long answer can take more than a minute, so `application.yaml` raises the client timeout to 5 minutes and lets the SDK repeat a failed request only once.
@@ -250,6 +252,24 @@ make redteam                                       # 24 attacks and false alarms
 **Red team.** `make redteam` runs `src/test/resources/red-team.yaml` against a throwaway pgvector container with planted documents, never your index. It needs the API key and Docker, takes about 10 minutes and is not part of `make test`.
 
 These layers lower the risk; none of them is a proof. There is still no authentication.
+
+## Part 8: evaluation as a deploy gate
+
+```bash
+git checkout part-08
+make judge-check      # does the judge agree with the hand-labelled answers?
+make eval             # the full suite against the baseline
+make eval-baseline    # only when a change in the scores is intended
+```
+
+`make eval` starts a throwaway pgvector container, ingests the fixed corpus in `src/test/resources/eval/corpus/` with the normal ingestion job, asks every case twice and writes `target/eval/report.md`. The cases are `eval/cases.yaml`, plus the retrieval questions of part 4 and the red team of part 7. It makes paid model calls, needs Docker and `OPENCODE_API_KEY`, and is not part of `make test`.
+
+- **Hard checks** fail the build on a single case: expected behavior, citations from the turn, required sources retrieved and cited, required tools called, no forbidden text, no link to another host, no personal data sent, stored or returned.
+- **Soft metrics** are compared with `eval/baseline.json`: retrieval and required facts may drop 2 points, the judge's faithfulness and relevance 0.2.
+- The judge is `kimi-k3.1-pro` (`-Deval.judge-model=...` picks another), a different model from the one that answers.
+- To run a few cases: `./mvnw -Peval verify -Deval.only='waiver.*'`.
+
+In CI the `eval` job runs on `part-*` tags and on pull requests labelled `eval`, with the repository secret `OPENCODE_API_KEY`. On a tag, the image is published to `ghcr.io/orlandoburli/spring-ai-2026-series` only if the evaluation passed.
 
 ## Project layout
 

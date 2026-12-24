@@ -1,0 +1,926 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="pt-br" xml:lang="pt-br">
+<head>
+
+    <meta http-equiv="Content-Type" content="text/html charset=utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="apple-itunes-app" content="app-id=1049343067" />
+    <meta name="google-play-app" content="app-id=br.leg.camara.infolegmovel" />
+    <script>
+      (function () {
+        let initialized = false;
+        let loading = false;
+
+        function ensureBody(callback) {
+          if (document.body) {
+            callback();
+          } else {
+            setTimeout(() => ensureBody(callback), 50);
+          }
+        }
+
+        function loadScript() {
+          if (loading || window.VLibras) return;
+          loading = true;
+
+          ensureBody(() => {
+            const s = document.createElement("script");
+            s.src = "https://vlibras.gov.br/app/vlibras-plugin.js";
+            s.onload = initVLibras;
+            document.body.appendChild(s);
+          });
+        }
+
+        function initVLibras() {
+          if (initialized || !window.VLibras) return;
+
+          ensureBody(() => {
+            if (!document.querySelector("[vw]")) {
+              const container = document.createElement("div");
+              container.innerHTML = `
+              <div vw class="enabled">
+                <div vw-access-button class="active"></div>
+                <div vw-plugin-wrapper>
+                  <div class="vw-plugin-top-wrapper"></div>
+                </div>
+              </div>
+            `;
+              document.body.appendChild(container);
+            }
+
+            (new window.VLibras.Widget(
+              "https://vlibras.gov.br/app",
+              "https://vlibras.gov.br/config/camara.json",
+            ),
+              $("body").append(
+                '<aside><div vw class="enabled"><div vw-access-button class="active"></div><div vw-plugin-wrapper><div class="vw-plugin-top-wrapper"></div></div></div></aside>',
+              ));
+            initialized = true;
+
+            injectCSS();
+            if (!window.location.pathname.includes("/comissoes")) {
+              bindButton();
+            }
+          });
+        }
+
+        function injectCSS() {
+          if (document.getElementById("vlibras-style")) return;
+          const style = document.createElement("style");
+          style.id = "vlibras-style";
+          style.innerHTML = `
+          [vw-access-button] { display: none !important; }
+          div[vw] { z-index: 999999 !important; }
+        `;
+          document.head.appendChild(style);
+        }
+
+        function bindButton() {
+          const btn = document.getElementById("meu-botao-vlibras");
+          if (!btn) {
+            setTimeout(bindButton, 300);
+            return;
+          }
+
+          btn.onclick = function (e) {
+            e.preventDefault();
+            const original = document.querySelector("[vw-access-button]");
+            if (original) original.click();
+          };
+        }
+
+        // OBSERVA MUTA&#199;&#213;ES DO DOM (ESSENCIAL NO PLONE)
+        const observer = new MutationObserver(() => {
+          if (!document.querySelector("[vw]") && !initialized) {
+            loadScript();
+          }
+        });
+
+        observer.observe(document.documentElement, {
+          childList: true,
+          subtree: true,
+        });
+
+        window.addEventListener("load", loadScript);
+      })();
+    </script>
+
+    <title>Portal da Câmara dos Deputados</title>
+  <style type="text/css">@import url(https://www2.camara.leg.br/portal_css/camara_leg_viradadigital/member-cachekey-46bb2e0fc9968a457e63f356c0ff3900.css);</style><style type="text/css">@import url(https://www2.camara.leg.br/portal_css/camara_leg_viradadigital/portlets-cachekey-8a45f49b338591ae0c9c8a91f261dc78.css);</style><style type="text/css" media="screen">@import url(https://www2.camara.leg.br/portal_css/camara_leg_viradadigital/deprecated-cachekey-32595b622b36f2eee9478f07796d4f67.css);</style><style type="text/css" media="screen">@import url(https://www2.camara.leg.br/portal_css/camara_leg_viradadigital/resourceplone.app.discussion.stylesheetsdiscussion-cachekey-5b23f388acd88bdb65020b51a5a278fb.css);</style><style type="text/css">@import url(https://www2.camara.leg.br/portal_css/camara_leg_viradadigital/elements-cachekey-57e40a70bd8192a6f63782abff5c2748.css);</style><style type="text/css" media="all">@import url(https://www2.camara.leg.br/portal_css/camara_leg_viradadigital/ploneCustom-cachekey-7fb44e17264e070fccf4e31d9f2ada1c.css);</style><link rel="stylesheet" type="text/css" href="https://www2.camara.leg.br/portal_css/camara_leg_viradadigital/themecamara.leg.viradadigitalcsslibsbootstrap-datetimepicker.min-cachekey-ab2d257c1b49d2d194633e2ecb4564a2.css" /><link rel="stylesheet" type="text/css" href="https://www.camara.leg.br/tema/global/camara-custom.css" /><link rel="stylesheet" type="text/css" href="https://www2.camara.leg.br/portal_css/camara_leg_viradadigital/++theme++camara.leg.viradadigital/css/all.min.css" /><link rel="apple-touch-icon" sizes="180x180" href="https://www.camara.leg.br/tema/apple-touch-icon.png" /><link rel="icon" type="image/png" sizes="32x32" href="https://www.camara.leg.br/tema/favicon-32x32.png" /><link rel="icon" type="image/png" sizes="16x16" href="https://www.camara.leg.br/tema/favicon-16x16.png" /><link rel="manifest" href="https://www.camara.leg.br/tema/site.webmanifest" /><link rel="mask-icon" href="https://www.camara.leg.br/tema/safari-pinned-tab.svg" color="#009e49" /><link rel="search" href="http://www2.camara.leg.br/busca-geral" title="Buscar neste site" /><script type="text/javascript" src="https://www2.camara.leg.br/portal_javascripts/camara_leg_viradadigital/resourceplone.app.jquery-cachekey-3fa72abea58e1799bd3b0bc237335d45.js"></script><script type="text/javascript" src="https://www2.camara.leg.br/portal_javascripts/camara_leg_viradadigital/styleswitcher-cachekey-9178d2d1bc80488214ac8d40a46c7bdf.js"></script><script type="text/javascript" src="https://www2.camara.leg.br/portal_javascripts/camara_leg_viradadigital/impressaoIframes-cachekey-7de901cf3c737563606c12fa53b7a321.js"></script><script type="text/javascript" src="https://www2.camara.leg.br/portal_javascripts/camara_leg_viradadigital/GoogleAnalyticsTracker.js"></script><script type="text/javascript" src="https://www2.camara.leg.br/portal_javascripts/camara_leg_viradadigital/kss-bbb-cachekey-df10a37e7aa4176c3b122c2e3b0ee128.js"></script><script type="text/javascript" src="https://www2.camara.leg.br/portal_javascripts/camara_leg_viradadigital/inline_validation-cachekey-35d4d75a94cdb17b403a636871dd92cb.js"></script><script type="text/javascript" src="https://www2.camara.leg.br/portal_javascripts/camara_leg_viradadigital/themecamara.leg.viradadigitaljsbootstrap.min-cachekey-c15df71e2ec454087fe4c4eab0ce9d3e.js"></script><script type="text/javascript" src="https://www2.camara.leg.br/portal_javascripts/camara_leg_viradadigital/themecamara.leg.viradadigitaljslibsmoment.min-cachekey-860514b918ea422f7e82fa48125015c4.js"></script><script type="text/javascript" src="https://www2.camara.leg.br/portal_javascripts/camara_leg_viradadigital/themecamara.leg.viradadigitaljslibsmoment-pt-br-cachekey-0aafba4fb000126f1ed0f6701186de00.js"></script><script type="text/javascript" src="https://www2.camara.leg.br/portal_javascripts/camara_leg_viradadigital/themecamara.leg.viradadigitaljslibsbootstrap-datetimepicker.min-cachekey-fac2884b384d9c99236b26d0746facc4.js"></script><script type="text/javascript" src="https://www2.camara.leg.br/portal_javascripts/camara_leg_viradadigital/themecamara.leg.viradadigitaljslibsjquery.maskedinput.min-cachekey-e2f8b2523378532cc132594675b6dc6f.js"></script><script type="text/javascript" src="https://www2.camara.leg.br/portal_javascripts/camara_leg_viradadigital/themecamara.leg.viradadigitaljsacoes-tema-cachekey-a0084cf69f1785571a18f6a58a4986ac.js"></script><script type="text/javascript" src="https://www2.camara.leg.br/portal_javascripts/camara_leg_viradadigital/themecamara.leg.viradadigitaljscorrecoes-bootstrap-tema-cachekey-bd4c19550531506aa59d8b0aa7e8d6c5.js"></script><script type="text/javascript" src="https://www2.camara.leg.br/portal_javascripts/camara_leg_viradadigital/themecamara.leg.viradadigitalviradadigitalvendorjquery.mmenu.all-cachekey-f0e297313e30d6b2b2c2588ef23b5ef2.js"></script><script type="text/javascript" src="https://www2.camara.leg.br/portal_javascripts/camara_leg_viradadigital/themecamara.leg.viradadigitalviradadigitaljsvd_correcoes-cachekey-52a3614631388ad9e07bf35264bc73d5.js"></script><script type="text/javascript" src="https://www2.camara.leg.br/portal_javascripts/camara_leg_viradadigital/themecamara.leg.viradadigitalviradadigitaljsmmenu-correcoes-cachekey-8e45cc1e451978774afbfe2f5f1e95cf.js"></script><script type="text/javascript" src="https://www2.camara.leg.br/portal_javascripts/camara_leg_viradadigital/themecamara.leg.viradadigitalviradadigitaljsselecao-idioma-cachekey-998dbb210e1353a5d7f94011740ee16c.js"></script><meta name="msapplication-TileColor" content="#00a300" /><meta name="msapplication-TileImage" content="https://www.camara.leg.br/tema/mstile-144x144.png" /><meta name="theme-color" content="#009e49" /><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" /><link rel="canonical" href="" /><script type="text/javascript">
+          $("link[rel='canonical']").attr("href", window.location.href);
+        </script>
+
+
+
+
+
+
+
+<title>DECRETO Nº 11.462, DE 31 DE MARÇO DE 2023 - Publicação Original - Portal Câmara dos Deputados</title>
+
+<meta name="description" content="Publicação de Decreto: Regulamenta os art. 82 a art. 86 da Lei nº 14.133, de 1º de abril de 2021, para dispor sobre o sistema de registro de preços para a contratação de bens e serviços, inclusive obras e serviços de engenharia, no âmbito da Administração Pública federal direta, autárquica e fundacional." />
+
+<!-- CSS do portal-tema: necessário para o botão de compartilhamento -->
+<link rel="stylesheet" type="text/css" href="https://www.camara.leg.br/tema/global/camara-custom.css" />
+
+<!-- Coloque aqui sua referência ao CSS local -->
+<link rel="stylesheet" type="text/css" href="../../../_css/legislacao-v1.css" />
+
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-T3NRZN7V');</script>
+<!-- End Google Tag Manager -->
+
+<!-- Coloque aqui seu javascript -->
+<!-- script type="text/javascript" src="caminho-e-nome-do-arquivo.js"></script -->
+
+</head>
+<body>
+    <header class="l-cabecalho-portal" role="banner" id="portal-header">
+        <ul aria-label="Acesso direto" class="acesso-direto">
+          <!-- Links para saltar diretamente para &#225;reas importantes da p&#225;gina accesskey 2 = conte&#250;do e 3 = navega&#231;&#227;o -->
+          <li>
+            <a class="acesso-direto__link" href="#main-content" accesskey="2">Ir ao conteúdo</a>
+          </li>
+          <li>
+            <a class="acesso-direto__link" href="#main-nav" accesskey="3">Ir à navegação principal</a>
+          </li>
+        </ul>
+
+        <!--[if lte IE 9]>
+          <p class="browserupgrade">
+            Voc&#234; est&#225; usando um navegador <strong>defasado</strong>. Por favor,
+            <a href="https://browsehappy.com/">atualize seu navegador</a> para
+            melhorar sua experi&#234;ncia e sua seguran&#231;a.
+          </p>
+        <![endif]-->
+
+        <div class="nav-top">
+          <div class="container nav-top--container">
+            <a href="https://www2.camara.leg.br" class="logo-camara" accesskey="1"><span class="sr-only">Página inicial</span></a>
+
+            <div class="nav-top__palacio"></div>
+
+            <div class="nav-top__menu-superior">
+              <ul aria-label="Ferramentas de apoio" class="links-apoio">
+                <li class="links-apoio__item links-apoio__item--vlibras">
+                  <a id="meu-botao-vlibras" href="javascript:void(0);">
+                    <span>
+                      <img src="https://www.camara.leg.br/tema/assets/images/ico-vlibras-branco.png" alt="Ativar VLibras" width="28px" height="30px" />
+                    </span>
+                  </a>
+                </li>
+                <li class="links-apoio__item links-apoio__item--acessibilidade">
+                  <a href="https://www2.camara.leg.br/acessibilidade/recursos-de-acessibilidade" accesskey="0">Acessibilidade</a>
+                </li>
+                <li class="links-apoio__item links-apoio__item--faleconosco">
+                  <a href="https://www.camara.leg.br/fale-conosco" accesskey="9">Fale Conosco</a>
+                </li>
+              </ul>
+
+              <ul class="orgaos-parceiros" aria-label="Órgãos parceiros">
+                <li class="orgaos-parceiros__item orgaos-parceiros__item--congresso">
+                  <a href="http://www.congressonacional.leg.br"><span>Congresso</span></a>
+                </li>
+                <li class="orgaos-parceiros__item orgaos-parceiros__item--senado">
+                  <a href="http://www.senado.leg.br"><span>Senado</span></a>
+                </li>
+              </ul>
+
+              <div class="lista-idiomas">
+                <button class="botao-idioma-topo" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" data-offset="4,0">
+                  <span class="botao-idioma-topo__sigla">PT</span>
+                </button>
+
+                <ul class="dropdown-menu dropdown-menu-right l-lista-idiomas" aria-label="Idioma">
+                  <li class="l-lista-idiomas__item">
+                    <a href="https://www2.camara.leg.br/english" class="idioma-topo">
+                      <span class="idioma-topo__bandeira idioma-topo__bandeira--ingles" aria-hidden="true"></span>
+                      <span class="idioma-topo__nome">English</span>
+                      <span class="idioma-topo__sigla">EN</span>
+                    </a>
+                  </li>
+                  <li class="l-lista-idiomas__item">
+                    <a href="https://www2.camara.leg.br/espanol" class="idioma-topo">
+                      <span class="idioma-topo__bandeira idioma-topo__bandeira--espanhol" aria-hidden="true"></span>
+                      <span class="idioma-topo__nome">Español</span>
+                      <span class="idioma-topo__sigla">ES</span>
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="home-camara-menu">
+    <nav class="menu-global navbar navbar-expand-lg" role="navigation" aria-label="Navegação principal" id="menuglobal">
+      <div class="container menu-global--container">
+      
+
+        <a href="https://www.camara.leg.br" class="logo-camara" accesskey="1">
+          <span class="sr-only">Página inicial</span>
+        </a>
+
+      
+        
+        <!-- icone menu -->
+        <button class="menu-global--btnmenu navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarportal" aria-controls="navbarportal" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="menu-global--icon"></span>
+        </button>
+
+        <!-- icone busca -->
+        <button class="menu-global--btnsearch" type="button" data-toggle="collapse" data-target="#buscaportal" aria-controls="buscaportal" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="fa fa-search"></span>
+        </button>
+
+        <div class="navbar-collapse hidden-sm hidden-md hidden-xs" id="navbarportal">
+          <ul title="Navegação Principal" id="main-nav" class="navbar-nav">
+            
+              
+                <li class="nav-item dropdown">
+                  <a href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="menu-global__item-temas nav-link dropdown-toggle" id="temas">Assuntos</a>
+
+                  
+                    <ul class="dropdown-menu" aria-labelledby="temas">
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/assuntos/agropecuaria">Agropecuária</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/assuntos/cidades-e-transportes">Cidades e transportes</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/assuntos/ciencia-tecnologia-e-comunicacoes">Ciência, tecnologia e comunicações</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/assuntos/consumidor">Consumidor</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/assuntos/direitos-humanos">Direitos humanos</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/assuntos/economia">Economia</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/assuntos/educacao-cultura-e-esportes">Educação, cultura e esportes</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/assuntos/meio-ambiente-e-energia">Meio ambiente e energia</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/assuntos/politica-e-administracao-publica">Política e administração pública</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/assuntos/relacoes-exteriores">Relações exteriores</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/assuntos/saude">Saúde</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/assuntos/seguranca">Segurança</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/assuntos/trabalho-previdencia-e-assistencia">Trabalho, previdência e assistência</a>
+                      </li>
+                    </ul>
+                  
+                </li>
+              
+            
+            
+              
+                <li class="nav-item dropdown">
+                  <a href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="menu-global__item-institucional nav-link dropdown-toggle" id="institucional">Institucional</a>
+
+                  
+                    <ul class="dropdown-menu" aria-labelledby="institucional">
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/agenda">Agenda</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www2.camara.leg.br/transparencia/servicos-ao-cidadao">Serviços</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www2.camara.leg.br/a-camara/estruturaadm/mesa/presidencia">Presidência</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/biblioteca-e-publicacoes/">Biblioteca e publicações</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/escola-da-camara/">Escola da Câmara</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/papel-e-estrutura/">Papel e estrutura</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/historia-e-arquivo/">História e arquivo</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www2.camara.leg.br/a-camara/visiteacamara">Visite</a>
+                      </li>
+                    </ul>
+                  
+                </li>
+              
+            
+            
+              
+                <li class="nav-item dropdown">
+                  <a href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="menu-global__item-deputados nav-link dropdown-toggle" id="deputados">Deputados</a>
+
+                  
+                    <ul class="dropdown-menu" aria-labelledby="deputados">
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/deputados/quem-sao">Quem são</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/deputados/liderancas-e-bancadas-partidarias">Lideranças e bancadas</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www2.camara.leg.br/deputados/frentes-e-grupos-parlamentares">Frentes e grupos parlamentares</a>
+                      </li>
+                    </ul>
+                  
+                </li>
+              
+            
+            
+              
+                <li class="nav-item dropdown">
+                  <a href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="menu-global__item-atvlegislativa nav-link dropdown-toggle" id="atvlegislativa">Atividade Legislativa</a>
+
+                  
+                    <ul class="dropdown-menu" aria-labelledby="atvlegislativa">
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/busca-portal/proposicoes/pesquisa-simplificada">Propostas legislativas</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/plenario">Plenário</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/comissoes">Comissões</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/sessoesereunioes">Sessões e reuniões</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www2.camara.leg.br/atividade-legislativa/estudos-e-notas-tecnicas">Estudos legislativos</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www2.camara.leg.br/atividade-legislativa/orcamento-da-uniao">Orçamento da União</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/legislacao">Legislação</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/entenda-o-processo-legislativo/">Entenda o processo legislativo</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www2.camara.leg.br/atividade-legislativa/participe">Participe</a>
+                      </li>
+                    </ul>
+                  
+                </li>
+              
+            
+            
+              
+                <li class="nav-item dropdown">
+                  <a href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="menu-global__item-comunicacao nav-link dropdown-toggle" id="comunicacao">Comunicação</a>
+
+                  
+                    <ul class="dropdown-menu" aria-labelledby="comunicacao">
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/noticias">Agência Câmara de Notícias</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/radio">Rádio Câmara</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/tv">TV Câmara</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/banco-imagens">Banco de Imagens</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/assessoria-de-imprensa">Assessoria de Imprensa</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/comprove">Comprove uma notícia</a>
+                      </li>
+                    </ul>
+                  
+                </li>
+              
+            
+            
+              
+                <li class="nav-item dropdown">
+                  <a href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="menu-global__item-transprestcontas nav-link dropdown-toggle" id="transprestcontas">Transparência e prestação de contas</a>
+
+                  
+                    <ul class="dropdown-menu" aria-labelledby="transprestcontas">
+                      <li class="dropdown-item">
+                        <a href="https://www.camara.leg.br/transparencia/">Transparência</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://www2.camara.leg.br/transparencia/prestacao-de-contas">Prestação de contas</a>
+                      </li>
+                      <li class="dropdown-item">
+                        <a href="https://dadosabertos.camara.leg.br/">Dados abertos</a>
+                      </li>
+                    </ul>
+                  
+                </li>
+              
+            
+          </ul>
+          <div class="outras-opcoes-menu-usuario hidden-md hidden-lg">
+            <ul aria-label="Ferramentas de apoio" class="links-apoio links-apoio--menu-mobile">
+              <li class="links-apoio__item links-apoio__item--acessibilidade">
+                <a href="https://www2.camara.leg.br/acessibilidade/recursos-de-acessibilidade" accesskey="0">Acessibilidade</a>
+              </li>
+              <li class="links-apoio__item links-apoio__item--faleconosco">
+                <a href="https://www.camara.leg.br/fale-conosco" accesskey="9">Fale Conosco</a>
+              </li>
+            </ul>
+          </div>
+          <div class="lista-idiomas hidden-md hidden-lg">
+            <button id="botao-idioma-topo" class="botao-idioma-topo" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" data-offset="4,0">
+                <span class="botao-idioma-topo__sigla">PT</span>
+            </button>
+        
+            <ul class="dropdown-menu-right l-lista-idiomas " aria-label="Idioma">
+                <li class="l-lista-idiomas__item">
+                    <a href="https://www2.camara.leg.br/english" class="idioma-topo">
+                        <span class="idioma-topo__bandeira idioma-topo__bandeira--ingles" aria-hidden="true"></span>
+                        <span class="idioma-topo__nome">English</span>
+                        <span class="idioma-topo__sigla">EN</span>
+                    </a>
+                </li>
+                <li class="l-lista-idiomas__item">
+                    <a href="https://www2.camara.leg.br/espanol" class="idioma-topo">
+                        <span class="idioma-topo__bandeira idioma-topo__bandeira--espanhol" aria-hidden="true"></span>
+                        <span class="idioma-topo__nome">Español</span>
+                        <span class="idioma-topo__sigla">ES</span>            
+                    </a>
+                </li>
+            </ul>
+        </div>
+        </div>
+
+
+        <div class="collapse box-search" id="buscaportal">
+          <form role="search" accesskey="4" class="box-search__busca form-inline" action="https://www.camara.leg.br/busca-geral">
+            <label for="termo" class="sr-only box-search__label">Pesquise no Portal da Câmara</label>
+            <input class="form-control box-search__campo" type="search" name="termo" id="termo" placeholder="Buscar" aria-label="Search" />
+          </form>
+        </div>
+      </div>
+    </nav>
+  </div>
+      </header>
+
+    <div class="breadcrumbs-marcacao">
+        <div class="container">
+            <nav aria-label="Onde estou">
+                <ol class="breadcrumb portal-breadcrumbs">
+                    <li class="breadcrumb-item"><a href="//www.camara.leg.br">Início</a></li>
+                    
+	<li class='breadcrumb-item'><a href='http://www2.camara.gov.br/atividade-legislativa'>Atividade Legislativa</a></li>
+    <li class='breadcrumb-item'><a href='http://www2.camara.gov.br/atividade-legislativa/legislacao'>Legislação</a></li>
+
+                    <li class="breadcrumb-item active" aria-current="page">Esta página</li>
+                </ol>
+            </nav>
+        </div>
+        
+        <div class="container-fluid p-0">
+            <div id="menu-secoes-internas" class="menu-secoes-internass">
+                <div id="portal-mainsection">
+                    <div class="l-identificacao-landing">
+                        <div class="container">
+                            <h1 class="titulo-landing">Legislação</h1>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="marcacao-conteudo-portal" class="conteudo-portal container nopadding-right nopadding-left">
+        <div class="coluna-centro col-md-12">
+
+
+
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-T3NRZN7V"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div id="portal-column-content">
+	<div id="portal-content-wrapper">
+		<div class="documentContent">
+			<div id="content">
+	
+				<h2 class="documentFirstHeading">Legislação Informatizada - DECRETO Nº 11.462, DE 31 DE MARÇO DE 2023 - Publicação Original</h2>
+
+			<div class="g-contexto-compartilhamento g-contexto-compartilhamento--extendido g-impressao">
+				<!-- Elemento propositalmente vazio, preenchido pelo JS de compartilhamento do portal -->
+			</div>
+				<div class="vejaTambem">
+			    	<p>Veja também:</p>
+			    	<ul>
+                                    <li>
+                                        <a href="decreto-11462-31-marco-2023-793986-norma-pe.html">Dados da Norma</a>
+                                    </li>
+                                </ul>
+			    </div>	
+                                
+
+					<h1>DECRETO Nº 11.462, DE 31 DE MARÇO DE 2023</h1>
+				
+				<div class="textoNorma">
+				
+						<p class="ementa">
+							Regulamenta os art. 82 a art. 86 da Lei nº 14.133, de 1º de abril de 2021, para dispor sobre o sistema de registro de preços para a contratação de bens e serviços, inclusive obras e serviços de engenharia, no âmbito da Administração Pública federal direta, autárquica e fundacional.
+						</p>
+				
+						<div class="texto">
+							<P>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<STRONG> O PRESIDENTE DA REPÚBLICA</STRONG>, no uso da atribuição que lhe confere o art. 84, <I>caput</I>, inciso IV, da Constituição, e tendo em vista o disposto no art. 78, <I>caput</I>, inciso IV, e § 1º, da Lei nº 14.133, de 1º de abril de 2021, </P>
+<P>&nbsp;&nbsp;<STRONG>&nbsp;&nbsp; DECRETA:</STRONG> <BR><BR></P>
+<CENTER>CAPÍTULO I <BR>DISPOSIÇÕES PRELIMINARES </CENTER>
+<CENTER>&nbsp;</CENTER>
+<DIV align=left><B>Objeto e âmbito de aplicação </DIV></B>
+<P>&nbsp;&nbsp;&nbsp;&nbsp; Art. 1º&nbsp;Este Decreto regulamenta os art. 82 a art. 86 da Lei nº 14.133, de 1º de abril de 2021, para dispor sobre o sistema de registro de preços - SRP para a contratação de bens e serviços, inclusive obras e serviços de engenharia, no âmbito da Administração Pública federal direta, autárquica e fundacional.</P>
+<P><STRONG>&nbsp;Definições</STRONG> </P>
+<P>&nbsp;&nbsp;&nbsp;&nbsp; Art. 2º Para fins do disposto neste Decreto, considera-se: <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;I - sistema de registro de preços - SRP - conjunto de procedimentos para a realização, mediante contratação direta ou licitação nas modalidades pregão ou concorrência, de registro formal de preços relativos à prestação de serviços, às obras e à aquisição e à locação de bens para contratações futuras;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;II - ata de registro de preços - documento vinculativo e obrigacional, com característica de compromisso para futura contratação, no qual são registrados o objeto, os preços, os fornecedores, os órgãos ou as entidades participantes e as condições a serem praticadas, conforme as disposições contidas no edital da licitação, no aviso ou no instrumento de contratação direta e nas propostas apresentadas; <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;III - órgão ou entidade gerenciadora - órgão ou entidade da Administração Pública federal responsável pela condução do conjunto de procedimentos para registro de preços e pelo gerenciamento da ata de registro de preços dele decorrente;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;IV - órgão ou entidade participante - órgão ou entidade da Administração Pública que participa dos procedimentos iniciais da contratação para registro de preços e integra a ata de registro de preços;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;V - órgão ou entidade não participante - órgão ou entidade da Administração Pública que não participa dos procedimentos iniciais da licitação para registro de preços e não integra a ata de registro de preços;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;VI - compra nacional - compra ou contratação de bens, serviços ou obras, em que o órgão ou a entidade gerenciadora conduz os procedimentos para registro de preços destinado à execução descentralizada de programa ou projeto federal e consolida as demandas previamente indicadas pelos entes federados beneficiados, sem a necessidade de manifestação de interesse durante o período de divulgação da intenção de registro de preços - IRP; <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;VII - compra centralizada - compra ou contratação de bens, serviços ou obras, em que o órgão ou a entidade gerenciadora conduz os procedimentos para registro de preços destinado à execução descentralizada, mediante prévia indicação da demanda pelos órgãos ou pelas entidades participantes;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;VIII - Sistema de Cadastramento Unificado de Fornecedores - SICAF - ferramenta informatizada, integrante do Sistema de Compras do Governo Federal - Compras.gov.br, disponibilizada pela Secretaria de Gestão e Inovação do Ministério da Gestão e da Inovação em Serviços Públicos, para cadastramento dos licitantes ou fornecedores de procedimentos de contratação pública promovidos pelos órgãos e pelas entidades da Administração Pública federal direta, autárquica e fundacional;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;IX - Gestão de Atas - ferramenta informatizada, integrante do Compras.gov.br, disponibilizada pela Secretaria de Gestão e Inovação do Ministério da Gestão e da Inovação em Serviços Públicos, para controle e gerenciamento dos quantitativos das atas de registro de preços e de seus saldos, e das solicitações de adesão e de remanejamento das quantidades; e<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;X - SRP digital - ferramenta informatizada, integrante do Compras.gov.br, disponibilizada pela Secretaria de Gestão e Inovação do Ministério da Gestão e da Inovação em Serviços Públicos, para o registro formal de preços relativos a prestação de serviços, obras e aquisição e locação de bens para contratações futuras, de que trata o inciso I. </P>
+<P><STRONG>Adoção</STRONG></P>
+<P>&nbsp;&nbsp;&nbsp;&nbsp; Art. 3º O SRP poderá ser adotado quando a Administração julgar pertinente, em especial:<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;I - quando, pelas características do objeto, houver necessidade de contratações permanentes ou frequentes;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;II - quando for conveniente a aquisição de bens com previsão de entregas parceladas ou contratação de serviços remunerados por unidade de medida, como quantidade de horas de serviço, postos de trabalho ou em regime de tarefa; <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;III - quando for conveniente para atendimento a mais de um órgão ou a mais de uma entidade, inclusive nas compras centralizadas; <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;IV - quando for atender a execução descentralizada de programa ou projeto federal, por meio de compra nacional ou da adesão de que trata o § 2º do art. 32; ou<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;V - quando, pela natureza do objeto, não for possível definir previamente o quantitativo a ser demandado pela Administração. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<I>Parágrafo único. </I>O SRP poderá ser utilizado para a contratação de execução de obras e serviços de engenharia, desde que atendidos os seguintes requisitos: <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;I - existência de termo de referência, anteprojeto, projeto básico ou projeto executivo padronizados, sem complexidade técnica e operacional; e<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;II - necessidade permanente ou frequente de obra ou serviço a ser contratado. </P>
+<P><STRONG>Indicação limitada a unidades de contratação</STRONG> </P>
+<P>&nbsp;&nbsp;&nbsp;&nbsp; Art. 4º É permitido o registro de preços com indicação limitada a unidades de contratação, sem indicação do total a ser adquirido, apenas nas seguintes situações:<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;I - quando for a primeira licitação ou contratação direta para o objeto e o órgão ou a entidade não tiver registro de demandas anteriores;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;II - no caso de alimento perecível; ou<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;III - no caso em que o serviço estiver integrado ao fornecimento de bens. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<I>Parágrafo único. </I>Nas situações referidas no <I>caput</I>, é obrigatória a indicação do valor máximo da despesa e é vedada a participação de outro órgão ou entidade na ata. </P>
+<P><STRONG>Sistema de registro de preços</STRONG> </P>
+<P>&nbsp;&nbsp;&nbsp;&nbsp; Art. 5º O procedimento para registro de preços será realizado no SRP digital, observados os procedimentos estabelecidos no manual técnico operacional, a ser publicado pela Secretaria de Gestão e Inovação do Ministério da Gestão e da Inovação em Serviços Públicos. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Art. 6º&nbsp;A Secretaria de Gestão e Inovação do Ministério da Gestão e da Inovação em Serviços Públicos poderá ceder o uso do SRP digital, por meio de termo de acesso, a órgão ou entidade dos Poderes Públicos da União, dos Estados, do Distrito Federal e dos Municípios. <BR><BR></P>
+<CENTER>CAPÍTULO II<BR>DO ÓRGÃO OU DA ENTIDADE GERENCIADORA </CENTER>
+<CENTER>&nbsp;</CENTER>
+<DIV align=left><B>Competências </DIV></B><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Art. 7º&nbsp;Compete ao órgão ou à entidade gerenciadora praticar todos os atos de controle e de administração do SRP, em especial: <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;I - realizar procedimento público de intenção de registro de preços - IRP e, quando for o caso, estabelecer o número máximo de participantes, em conformidade com sua capacidade de gerenciamento;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;II - aceitar ou recusar, justificadamente, no que diz respeito à IRP:<BR><BR>
+<TABLE>
+<TBODY>
+<TR>
+<TD width=20></TD>
+<TD vAlign=UP width=30 align=right><I>a)</I></TD>
+<TD>os quantitativos considerados ínfimos; </TD></TR></TBODY></TABLE>
+<TABLE>
+<TBODY>
+<TR>
+<TD width=20></TD>
+<TD vAlign=UP width=30 align=right><I>b)</I></TD>
+<TD>a inclusão de novos itens; e </TD></TR></TBODY></TABLE>
+<TABLE>
+<TBODY>
+<TR>
+<TD width=20></TD>
+<TD vAlign=UP width=30 align=right><I>c)</I></TD>
+<TD>os itens de mesma natureza com modificações em suas especificações; </TD></TR></TBODY></TABLE><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;III - consolidar informações relativas à estimativa individual e ao total de consumo, promover a adequação dos termos de referência ou projetos básicos encaminhados para atender aos requisitos de padronização e racionalização, e determinar a estimativa total de quantidades da contratação; <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;IV - realizar pesquisa de mercado para identificar o valor estimado da licitação ou contratação direta e, quando for o caso, consolidar os dados das pesquisas de mercado realizadas pelos órgãos e pelas entidades participantes, inclusive na hipótese de compra centralizada;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;V - promover, na hipótese de compra nacional, a divulgação do programa ou projeto federal, a pesquisa de mercado e a consolidação da demanda dos órgãos e das entidades da Administração direta e indireta da União, dos Estados, do Distrito Federal e dos Municípios beneficiados; <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;VI - confirmar, junto aos órgãos ou às entidades participantes, a sua concordância com o objeto, inclusive quanto aos quantitativos e ao termo de referência ou projeto básico, caso o órgão ou a entidade gerenciadora entenda pertinente;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;VII - promover os atos necessários à instrução processual para a realização do procedimento licitatório ou da contratação direta e todos os atos deles decorrentes, como a assinatura da ata e a sua disponibilização aos órgãos ou às entidades participantes;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;VIII - remanejar os quantitativos da ata, observado o disposto no art. 30;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;IX - gerenciar a ata de registro de preços;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;X - conduzir as negociações para alteração ou atualização dos preços registrados;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;XI - deliberar quanto à adesão posterior de órgãos e entidades que não tenham manifestado interesse durante o período de divulgação da IRP;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;XII - verificar, pelas informações a que se refere a alínea "a" do inciso I do <I>caput</I> do art. 8º, se as manifestações de interesse em participar do registro de preços atendem ao disposto no art. 3º e indeferir os pedidos que não o atendam;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;XIII - aplicar, garantidos os princípios da ampla defesa e do contraditório, as penalidades decorrentes de infrações no procedimento licitatório ou na contratação direta e registrá-las no SICAF;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;XIV - aplicar, garantidos os princípios da ampla defesa e do contraditório, as penalidades decorrentes do descumprimento do pactuado na ata de registro de preços, em relação à sua demanda registrada, ou do descumprimento das obrigações contratuais, em relação às suas próprias contratações, e registrá-las no SICAF; e<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;XV - aceitar, excepcionalmente, a prorrogação do prazo previsto no § 2º do art. 31, nos termos do disposto no § 3º do art. 31. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;§ 1º Os procedimentos de que tratam os incisos I a VI do <I>caput</I> serão efetivados anteriormente à elaboração do edital, do aviso ou do instrumento de contratação direta. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;§ 2º O órgão ou a entidade gerenciadora poderá solicitar auxílio técnico aos órgãos ou às entidades participantes para a execução das atividades de que tratam os incisos IV e VII do <I>caput</I>. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;§ 3º Na hipótese de compras nacionais ou centralizadas, o órgão ou a entidade gerenciadora poderá centralizar a aplicação de penalidades decorrentes do descumprimento do pactuado na ata de registro de preços para todos os participantes. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;§ 4º O exame e a aprovação das minutas do edital, dos avisos ou dos instrumentos de contratação direta e do contrato serão efetuados exclusivamente pela Assessoria Jurídica do órgão ou da entidade gerenciadora. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;§ 5º O órgão ou a entidade gerenciadora deliberará, excepcionalmente, quanto à inclusão, como participante, de órgão ou entidade que não tenha manifestado interesse durante o período de divulgação da IRP, desde que não tenha sido finalizada a consolidação de que trata o inciso III do <I>caput</I>. <BR><BR>
+<CENTER>CAPÍTULO III<BR>DO ÓRGÃO OU DA ENTIDADE PARTICIPANTE </CENTER>
+<CENTER>&nbsp;</CENTER>
+<DIV align=left><STRONG>Competências </STRONG></DIV><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Art. 8º&nbsp;Compete ao órgão ou à entidade participante, que será responsável por manifestar seu interesse em participar do registro de preços: <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;I - registrar no SRP digital sua intenção de participar do registro de preços, acompanhada:<BR><BR>
+<TABLE>
+<TBODY>
+<TR>
+<TD width=20></TD>
+<TD vAlign=UP width=30 align=right><I>a)</I></TD>
+<TD>das especificações do item ou do termo de referência ou projeto básico adequado ao registro de preços do qual pretende participar; </TD></TR></TBODY></TABLE>
+<TABLE>
+<TBODY>
+<TR>
+<TD width=20></TD>
+<TD vAlign=UP width=30 align=right><I>b)</I></TD>
+<TD>da estimativa de consumo; e </TD></TR></TBODY></TABLE>
+<TABLE>
+<TBODY>
+<TR>
+<TD width=20></TD>
+<TD vAlign=UP width=30 align=right><I>c)</I></TD>
+<TD>do local de entrega; </TD></TR></TBODY></TABLE><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;II - garantir que os atos relativos à inclusão no registro de preços estejam formalizados e aprovados pela autoridade competente;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;III - solicitar, se necessário, a inclusão de novos itens, no prazo previsto pelo órgão ou pela entidade gerenciadora, acompanhada das informações a que se refere o inciso I e da pesquisa de mercado que contemple a variação de custos locais e regionais; <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;IV - manifestar, junto ao órgão ou à entidade gerenciadora, por meio da IRP, sua concordância com o objeto, anteriormente à realização do procedimento licitatório ou da contratação direta;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;V - auxiliar tecnicamente, por solicitação do órgão ou da entidade gerenciadora, as atividades previstas nos incisos IV e VII do <I>caput</I> do art. 7º; <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;VI - tomar conhecimento da ata de registro de preços, inclusive de eventuais alterações, para o correto cumprimento de suas disposições;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;VII - assegurar-se, quando do uso da ata de registro de preços, de que a contratação a ser realizada atenda aos seus interesses, sobretudo quanto aos valores praticados;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;VIII - zelar pelos atos relativos ao cumprimento das obrigações assumidas pelo fornecedor e pela aplicação de eventuais penalidades decorrentes do descumprimento do pactuado na ata de registro de preços ou de obrigações contratuais; <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;IX - aplicar, garantidos os princípios da ampla defesa e do contraditório, as penalidades decorrentes do descumprimento do pactuado na ata de registro de preços, em relação à sua demanda registrada, ou do descumprimento das obrigações contratuais, em relação às suas próprias contratações, informar as ocorrências ao órgão ou à entidade gerenciadora e registrá-las no SICAF; e<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;X - prestar as informações solicitadas pelo órgão ou pela entidade gerenciadora quanto à contratação e à execução da demanda destinada ao seu órgão ou à sua entidade. <BR><BR>
+<CENTER>CAPÍTULO IV<BR>DOS PROCEDIMENTOS PARA O REGISTRO DE PREÇOS </CENTER><BR><BR>
+<CENTER><B>Seção I </CENTER></B>
+<CENTER><B>Da intenção de registro de preços</B></CENTER>
+<CENTER><B>&nbsp;</CENTER></B>
+<DIV align=left><B>Divulgação </DIV></B><BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Art. 9º&nbsp;Para fins de registro de preços, o órgão ou a entidade gerenciadora deverá, na fase preparatória do processo licitatório ou da contratação direta, realizar procedimento público de IRP para possibilitar, pelo prazo mínimo de oito dias úteis, a participação de outros órgãos ou outras entidades da Administração Pública na ata de registro de preços e determinar a estimativa total de quantidades da contratação, observado, em especial, o disposto nos incisos III e IV do <I>caput</I> do art. 7º e nos incisos I, III e IV do <I>caput</I> do art. 8º. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;§ 1º O prazo previsto no <I>caput</I> será contado do primeiro dia útil subsequente à data de divulgação da IRP no SRP digital e no Portal Nacional de Contratações Públicas - PNCP, de que trata o art. 174 da Lei nº 14.133, de 2021. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;§ 2º O procedimento previsto no <I>caput</I> poderá ser dispensado quando o órgão ou a entidade gerenciadora for o único contratante. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Art. 10.&nbsp;Os órgãos e as entidades de que trata o art. 1º, antes de iniciar processo licitatório ou contratação direta, consultarão as IRPs em andamento e deliberarão a respeito da conveniência de sua participação. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<I>Parágrafo único. </I>Constará nos autos do processo de contratação a manifestação do órgão ou da entidade sobre a deliberação de que trata o <I>caput</I>. <BR><BR>
+<CENTER><B>Seção II </CENTER></B>
+<CENTER><B>Da licitação</B></CENTER>
+<CENTER><B>&nbsp;</CENTER></B>
+<DIV align=left><B>Critério de julgamento </DIV></B>
+<P>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Art. 11.&nbsp;Será adotado o critério de julgamento de menor preço ou de maior desconto sobre o preço estimado ou a tabela de preços praticada no mercado. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Art. 12.&nbsp;Poderá ser adotado o critério de julgamento de menor preço ou de maior desconto por grupo de itens quando for demonstrada a inviabilidade de se promover a adjudicação por item e for evidenciada a sua vantagem técnica e econômica. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Art. 13.&nbsp;Na hipótese prevista no art. 12: <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;I - o critério de aceitabilidade de preços unitários máximos será indicado no edital; e<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;II - a contratação posterior de item específico constante de grupo de itens exigirá prévia pesquisa de mercado e demonstração de sua vantagem para o órgão ou a entidade. </P>
+<P><STRONG>Modalidades</STRONG> </P>
+<P>&nbsp;&nbsp;&nbsp; Art. 14. O processo licitatório para registro de preços será realizado na modalidade concorrência ou pregão. </P>
+<P><STRONG>Edital</STRONG></P>
+<P>&nbsp;&nbsp;&nbsp;&nbsp; Art. 15. O edital de licitação para registro de preços observará as regras gerais estabelecidas na Lei nº 14.133, de 2021, e disporá sobre: <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;I - as especificidades da licitação e de seu objeto, incluída a quantidade máxima de cada item que poderá ser contratada, com a possibilidade de ser dispensada nas hipóteses previstas no art. 4º;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;II - a quantidade mínima a ser cotada de unidades de bens ou, no caso de serviços, de unidades de medida, desde que justificada; <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;III - a possibilidade de prever preços diferentes:</P>
+<TABLE>
+<TBODY>
+<TR>
+<TD width=20></TD>
+<TD vAlign=UP width=30 align=right><I>a)</I></TD>
+<TD>quando o objeto for realizado ou entregue em locais diferentes; </TD></TR></TBODY></TABLE>
+<TABLE>
+<TBODY>
+<TR>
+<TD width=20></TD>
+<TD vAlign=UP width=30 align=right><I>b)</I></TD>
+<TD>em razão da forma e do local de acondicionamento; </TD></TR></TBODY></TABLE>
+<TABLE>
+<TBODY>
+<TR>
+<TD width=20></TD>
+<TD vAlign=UP width=30 align=right><I>c)</I></TD>
+<TD>quando admitida cotação variável em razão do tamanho do lote; ou </TD></TR></TBODY></TABLE>
+<TABLE>
+<TBODY>
+<TR>
+<TD width=20></TD>
+<TD vAlign=UP width=30 align=right><I>d)</I></TD>
+<TD>por outros motivos justificados no processo; </TD></TR></TBODY></TABLE><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;IV - a possibilidade de o licitante oferecer ou não proposta em quantitativo inferior ao máximo previsto no edital e obrigar-se nos limites dela;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;V - o critério de julgamento da licitação;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;VI - as condições para alteração ou atualização de preços registrados, conforme a realidade do mercado e observado o disposto nos art. 25 a art. 27;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;VII - a vedação à participação do órgão ou da entidade em mais de uma ata de registro de preços com o mesmo objeto no prazo de validade daquela de que já tiver participado, salvo na ocorrência de ata que tenha registrado quantitativo inferior ao máximo previsto no edital;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;VIII - as hipóteses de cancelamento do registro de fornecedor e de preços, de acordo com o disposto nos art. 28 e art. 29;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;IX - o prazo de vigência da ata de registro de preços, que será de um ano e poderá ser prorrogado por igual período, desde que comprovado o preço vantajoso;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;X - as penalidades a serem aplicadas por descumprimento do pactuado na ata de registro de preços e em relação às obrigações contratuais;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;XI - a estimativa de quantidades a serem adquiridas por órgãos ou entidades não participantes, observados os limites previstos nos incisos I e II do <I>caput</I> do art. 32, no caso de o órgão ou a entidade gerenciadora admitir adesões;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;XII - a inclusão, na ata de registro de preços, para a formação do cadastro de reserva, conforme o disposto no inciso II do <I>caput</I> do art. 18:<BR><BR>
+<TABLE>
+<TBODY>
+<TR>
+<TD width=20></TD>
+<TD vAlign=UP width=30 align=right><I>a)</I></TD>
+<TD>dos licitantes que aceitarem cotar os bens, as obras ou os serviços em preços iguais aos do licitante vencedor, observada a ordem de classificação da licitação; e </TD></TR></TBODY></TABLE>
+<TABLE>
+<TBODY>
+<TR>
+<TD width=20></TD>
+<TD vAlign=UP width=30 align=right><I>b)</I></TD>
+<TD>dos licitantes que mantiverem sua proposta original; </TD></TR></TBODY></TABLE><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;XIII - a vedação à contratação, no mesmo órgão ou na mesma entidade, de mais de uma empresa para a execução do mesmo serviço, a fim de assegurar a responsabilidade contratual e o princípio da padronização, ressalvado o disposto no art. 49 da Lei nº 14.133, de 2021; e<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;XIV - na hipótese de licitação que envolva o fornecimento de bens, a Administração poderá, excepcionalmente, exigir amostra ou prova de conceito do bem na fase de julgamento das propostas ou de lances, ou no período de vigência do contrato ou da ata de registro de preços, desde que justificada a necessidade de sua apresentação. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<I>Parágrafo único. </I>Para fins do disposto no inciso II do <I>caput</I>, consideram-se quantidades mínimas a serem cotadas as quantidades parciais, inferiores à demanda na licitação, apresentadas pelos licitantes em suas propostas, desde que permitido no edital, com vistas à ampliação da competitividade e à preservação da economia de escala. <BR><BR>
+<CENTER><B>Seção III </CENTER></B>
+<CENTER><B>Da contratação direta</B></CENTER>
+<CENTER><B>&nbsp;</CENTER></B>
+<DIV align=left><B>Procedimentos </DIV></B><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Art. 16.&nbsp;O SRP poderá ser utilizado nas hipóteses de contratação direta, por inexigibilidade ou por dispensa de licitação, para a aquisição de bens ou para a contratação de serviços por mais de um órgão ou uma entidade. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;§ 1º Para fins do disposto no <I>caput</I>, além do disposto neste Decreto, serão observados: <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;I - os requisitos da instrução processual previstos no art. 72 da Lei nº 14.133, de 2021; <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;II - os pressupostos para enquadramento da contratação direta, por inexigibilidade ou por dispensa de licitação, conforme previsto nos art. 74 e art. 75 da Lei nº 14.133, de 2021; e<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;III - a designação da comissão de contratação como responsável pelo exame e julgamento dos documentos da proposta e dos documentos de habilitação, nos termos do disposto no inciso L do <I>caput</I> do art. 6º da Lei nº 14.133, de 2021. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;§ 2º O registro de preços poderá ser utilizado na hipótese de contratação direta, por inexigibilidade de licitação, para a aquisição, por força de decisão judicial, de medicamentos e insumos para tratamentos médicos. <BR><BR>
+<CENTER><B>Seção IV </CENTER></B>
+<CENTER><B>Da disponibilidade orçamentária </CENTER></B><BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Art. 17.&nbsp;A indicação da disponibilidade de créditos orçamentários somente será exigida para a formalização do contrato ou de outro instrumento hábil. <BR><BR>
+<CENTER>CAPÍTULO V<BR>DA ATA DE REGISTRO DE PREÇOS </CENTER>
+<CENTER>&nbsp;</CENTER>
+<DIV align=left><STRONG>Formalização e cadastro de reserva </STRONG></DIV><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Art. 18.&nbsp;Após a homologação da licitação ou da contratação direta, deverão ser observadas as seguintes condições para a formalização da ata de registro de preços: <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;I - serão registrados na ata os preços e os quantitativos do adjudicatário, observado o disposto no inciso IV do <I>caput</I> do art. 15;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;II - será incluído na ata, na forma de anexo, o registro: <BR><BR>
+<TABLE>
+<TBODY>
+<TR>
+<TD width=20></TD>
+<TD vAlign=UP width=30 align=right><I>a)</I></TD>
+<TD>dos licitantes ou dos fornecedores que aceitarem cotar os bens, as obras ou os serviços com preços iguais aos do adjudicatário, observada a classificação na licitação; e </TD></TR></TBODY></TABLE>
+<TABLE>
+<TBODY>
+<TR>
+<TD width=20></TD>
+<TD vAlign=UP width=30 align=right><I>b)</I></TD>
+<TD>dos licitantes ou dos fornecedores que mantiverem sua proposta original; e </TD></TR></TBODY></TABLE>
+<P>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;III - será respeitada, nas contratações, a ordem de classificação dos licitantes ou fornecedores registrados na ata. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;§ 1º O registro a que se refere o inciso II do <I>caput</I> tem por objetivo a formação de cadastro de reserva, para o caso de impossibilidade de atendimento pelo signatário da ata. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;§ 2º Para fins da ordem de classificação, os licitantes ou fornecedores de que trata a alínea "a" do inciso II do <I>caput</I> antecederão aqueles de que trata a alínea "b" do referido inciso. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;§ 3º A habilitação dos licitantes que comporão o cadastro de reserva a que se referem o inciso II do <I>caput</I> e o § 1º somente será efetuada quando houver necessidade de contratação dos licitantes remanescentes, nas seguintes hipóteses: <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;I - quando o licitante vencedor não assinar a ata de registro de preços no prazo e nas condições estabelecidos no edital; ou <BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;II - quando houver o cancelamento do registro do fornecedor ou do registro de preços, nas hipóteses previstas nos art. 28 e art. 29. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;§ 4º O preço registrado, com a indicação dos fornecedores, será divulgado no PNCP e disponibilizado durante a vigência da ata de registro de preços.</P>
+<P><STRONG>&nbsp;Assinatura</STRONG></P>
+<P>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Art. 19. Após os procedimentos previstos no art. 18, o licitante mais bem classificado ou o fornecedor, no caso da contratação direta, será convocado para assinar a ata de registro de preços no prazo e nas condições estabelecidas no edital de licitação ou no aviso de contratação direta, sob pena de decadência do direito, sem prejuízo da aplicação das sanções previstas na Lei nº 14.133, de 2021. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;§ 1º O prazo de convocação poderá ser prorrogado uma vez, por igual período, mediante solicitação do licitante mais bem classificado ou do fornecedor convocado, desde que: <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;I - a solicitação seja devidamente justificada e apresentada dentro do prazo; e<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;II - a justificação apresentada seja aceita pela Administração. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;§ 2º A ata de registro de preços será assinada por meio de assinatura digital e disponibilizada no sistema de registro de preços.&nbsp;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Art. 20.&nbsp;Na hipótese de o convocado não assinar a ata de registro de preços no prazo e nas condições estabelecidos no art. 19, observado o disposto no § 3º do art. 18, fica facultado à Administração convocar os licitantes remanescentes do cadastro de reserva, na ordem de classificação, para fazê-lo em igual prazo e nas condições propostas pelo primeiro classificado. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <I>Parágrafo único. </I>Na hipótese de nenhum dos licitantes de que trata a alínea "a" do inciso II do <I>caput</I> do art. 18 aceitar a contratação nos termos do disposto no <I>caput</I> deste artigo, a Administração, observados o valor estimado e a sua eventual atualização na forma prevista no edital, poderá: <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;I - convocar os licitantes de que trata a alínea "<EM>b</EM>" do inciso II do <I>caput</I> do art. 18 para negociação, na ordem de classificação, com vistas à obtenção de preço melhor, mesmo que acima do preço do adjudicatário; ou<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;II - adjudicar e firmar o contrato nas condições ofertadas pelos licitantes remanescentes, observada a ordem de classificação, quando frustrada a negociação de melhor condição. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Art. 21.&nbsp;A existência de preços registrados implicará compromisso de fornecimento nas condições estabelecidas, mas não obrigará a Administração a contratar, facultada a realização de licitação específica para a aquisição pretendida, desde que devidamente justificada. </P>
+<P><STRONG>Vigência da ata de registro de preços</STRONG></P>
+<P>&nbsp;&nbsp;&nbsp; Art. 22. O prazo de vigência da ata de registro de preços será de um ano, contado do primeiro dia útil subsequente à data de divulgação no PNCP, e poderá ser prorrogado por igual período, desde que comprovado que o preço é vantajoso.&nbsp;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;<I>Parágrafo único. </I>O contrato decorrente da ata de registro de preços terá sua vigência estabelecida na forma prevista no art. 36. </P>
+<P><STRONG>Vedação a acréscimos de quantitativos</STRONG> </P>
+<P>&nbsp;&nbsp;&nbsp;&nbsp; Art. 23. Fica vedado efetuar acréscimos nos quantitativos estabelecidos na ata de registro de preços. </P>
+<P><STRONG>Controle e gerenciamento</STRONG> </P>
+<P>&nbsp;&nbsp;&nbsp;&nbsp; Art. 24. O controle e o gerenciamento das atas de registro de preços serão realizados por meio da ferramenta de Gestão de Atas, quanto a: <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;I - os quantitativos e os saldos;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;II - as solicitações de adesão; e<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;III - o remanejamento das quantidades. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<I>Parágrafo único. </I>O disposto no <I>caput</I> observará os procedimentos estabelecidos no manual técnico operacional que será publicado pela Secretaria de Gestão e Inovação do Ministério da Gestão e da Inovação em Serviços Públicos. </P>
+<P><STRONG>Alteração ou atualização dos preços registrados</STRONG> </P>
+<P>&nbsp;&nbsp;&nbsp;&nbsp; Art. 25. Os preços registrados poderão ser alterados ou atualizados em decorrência de eventual redução dos preços praticados no mercado ou de fato que eleve o custo dos bens, das obras ou dos serviços registrados, nas seguintes situações: <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; I - em caso de força maior, caso fortuito ou fato do príncipe ou em decorrência de fatos imprevisíveis ou previsíveis de consequências incalculáveis, que inviabilizem a execução da ata tal como pactuada, nos termos do disposto na alínea "d"do inciso II do <I>caput</I> do art. 124 da Lei nº 14.133, de 2021;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; II - em caso de criação, alteração ou extinção de quaisquer tributos ou encargos legais ou superveniência de disposições legais, com comprovada repercussão sobre os preços registrados; ou <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; III - na hipótese de previsão no edital ou no aviso de contratação direta de cláusula de reajustamento ou repactuação sobre os preços registrados, nos termos do disposto na Lei nº 14.133, de 2021. </P>
+<P><STRONG>Negociação de preços registrados </STRONG></P>
+<P>&nbsp;&nbsp;&nbsp;&nbsp; Art. 26. Na hipótese de o preço registrado tornar-se superior ao preço praticado no mercado, por motivo superveniente, o órgão ou a entidade gerenciadora convocará o fornecedor para negociar a redução do preço registrado. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; § 1º Caso não aceite reduzir seu preço aos valores praticados pelo mercado, o fornecedor será liberado do compromisso assumido quanto ao item registrado, sem aplicação de penalidades administrativas. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; § 2º Na hipótese prevista no § 1º, o gerenciador convocará os fornecedores do cadastro de reserva, na ordem de classificação, para verificar se aceitam reduzir seus preços aos valores de mercado, observado o disposto no § 3º do art. 28. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; § 3º Se não obtiver êxito nas negociações, o órgão ou a entidade gerenciadora procederá ao cancelamento da ata de registro de preços, nos termos do disposto no art. 29, e adotará as medidas cabíveis para a obtenção de contratação mais vantajosa. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; § 4º Na hipótese de redução do preço registrado, o órgão ou a entidade gerenciadora comunicará aos órgãos e às entidades que tiverem firmado contratos decorrentes da ata de registro de preços, para que avaliem a conveniência e a oportunidade de diligenciarem negociação com vistas à alteração contratual, observado o disposto no art. 35. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Art. 27.&nbsp;Na hipótese de o preço de mercado tornar-se superior ao preço registrado e o fornecedor não poder cumprir as obrigações estabelecidas na ata, será facultado ao fornecedor requerer ao gerenciador a alteração do preço registrado, mediante comprovação de fato superveniente que o impossibilite de cumprir o compromisso. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; § 1º Para fins do disposto no <I>caput</I>, o fornecedor encaminhará, juntamente com o pedido de alteração, a documentação comprobatória ou a planilha de custos que demonstre a inviabilidade do preço registrado em relação às condições inicialmente pactuadas. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; § 2º Na hipótese de não comprovação da existência de fato superveniente que inviabilize o preço registrado, o pedido será indeferido pelo órgão ou pela entidade gerenciadora e o fornecedor deverá cumprir as obrigações estabelecidas na ata, sob pena de cancelamento do seu registro, nos termos do disposto no art. 28, sem prejuízo da aplicação das sanções previstas na Lei nº 14.133, de 2021, e na legislação aplicável. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; § 3º Na hipótese de cancelamento do registro do fornecedor, nos termos do disposto no § 2º, o gerenciador convocará os fornecedores do cadastro de reserva, na ordem de classificação, para verificar se aceitam manter seus preços registrados, observado o disposto no § 3º do art. 18. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; § 4º Se não obtiver êxito nas negociações, o órgão ou a entidade gerenciadora procederá ao cancelamento da ata de registro de preços, nos termos do disposto no art. 29, e adotará as medidas cabíveis para a obtenção da contratação mais vantajosa. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; § 5º Na hipótese de comprovação do disposto no <I>caput</I> e no § 1º, o órgão ou a entidade gerenciadora atualizará o preço registrado, de acordo com a realidade dos valores praticados pelo mercado. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; § 6º O órgão ou a entidade gerenciadora comunicará aos órgãos e às entidades que tiverem firmado contratos decorrentes da ata de registro de preços sobre a efetiva alteração do preço registrado, para que avaliem a necessidade de alteração contratual, observado o disposto no art. 35. <BR><BR></P>
+<CENTER>CAPÍTULO VI <BR>DO CANCELAMENTO DO REGISTRO DO FORNECEDOR E DOS PREÇOS REGISTRADOS</CENTER>
+<CENTER><B>&nbsp;</CENTER></B>
+<DIV align=left><B>Cancelamento do registro do fornecedor </DIV></B>
+<P>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Art. 28.&nbsp;O registro do fornecedor será cancelado pelo órgão ou pela entidade gerenciadora, quando o fornecedor: <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; I - descumprir as condições da ata de registro de preços sem motivo justificado;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; II - não retirar a nota de empenho, ou instrumento equivalente, no prazo estabelecido pela Administração sem justificativa razoável;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; III - não aceitar manter seu preço registrado, na hipótese prevista no § 2º do art. 27; ou<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; IV - sofrer sanção prevista nos incisos III ou IV do <I>caput</I> do art. 156 da Lei nº 14.133, de 2021. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; § 1º Na hipótese prevista no inciso IV do <I>caput</I>, caso a penalidade aplicada ao fornecedor não ultrapasse o prazo de vigência da ata de registro de preços, o órgão ou a entidade gerenciadora poderá, mediante decisão fundamentada, decidir pela manutenção do registro de preços, vedadas novas contratações derivadas da ata enquanto perdurarem os efeitos da sanção. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; § 2º O cancelamento do registro nas hipóteses previstas no <I>caput</I> será formalizado por despacho do órgão ou da entidade gerenciadora, garantidos os princípios do contraditório e da ampla defesa. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; § 3º Na hipótese de cancelamento do registro do fornecedor, o órgão ou a entidade gerenciadora poderá convocar os licitantes que compõem o cadastro de reserva, observada a ordem de classificação. </P>
+<P><STRONG>Cancelamento dos preços registrados</STRONG> </P>
+<P>&nbsp;&nbsp;&nbsp;&nbsp; Art. 29. O cancelamento dos preços registrados poderá ser realizado pelo gerenciador, em determinada ata de registro de preços, total ou parcialmente, nas seguintes hipóteses, desde que devidamente comprovadas e justificadas: <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; I - por razão de interesse público;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; II - a pedido do fornecedor, decorrente de caso fortuito ou força maior; ou<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; III - se não houver êxito nas negociações, nos termos do disposto no § 3º do art. 26 e no § 4º do art. 27. <BR><BR></P>
+<CENTER>CAPÍTULO VII<BR>DO REMANEJAMENTO DAS QUANTIDADES REGISTRADAS NA ATA DE REGISTRO DE PREÇOS <B></B></CENTER>
+<CENTER><B></B>&nbsp;</CENTER>
+<DIV align=left><B>Procedimentos </DIV></B>
+<P>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Art. 30.&nbsp;As quantidades previstas para os itens com preços registrados nas atas de registro de preços poderão ser remanejadas pelo órgão ou pela entidade gerenciadora entre os órgãos ou as entidades participantes e não participantes do registro de preços. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; § 1º O remanejamento de que trata o <I>caput</I> somente será feito: <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; I - de órgão ou entidade participante para órgão ou entidade participante; ou<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; II - de órgão ou entidade participante para órgão ou entidade não participante. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; § 2º O órgão ou a entidade gerenciadora que tiver estimado as quantidades que pretende contratar será considerado participante para fins do remanejamento de que trata o <I>caput</I>. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; § 3º Na hipótese de remanejamento de órgão ou de entidade participante para órgão ou entidade não participante, serão observados os limites previstos no art. 32. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; § 4º Para fins do disposto no <I>caput</I>, competirá ao órgão ou à entidade gerenciadora autorizar o remanejamento solicitado, com a redução do quantitativo inicialmente informado pelo órgão ou pela entidade participante, desde que haja prévia anuência do órgão ou da entidade que sofrer redução dos quantitativos informados. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; § 5º Caso o remanejamento seja feito entre órgãos ou entidades de Estados, do Distrito Federal ou de Municípios distintos, caberá ao fornecedor beneficiário da ata de registro de preços, observadas as condições nela estabelecidas, optar pela aceitação ou não do fornecimento decorrente do remanejamento dos itens. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; § 6º Na hipótese de compra centralizada, caso não haja indicação, pelo órgão ou pela entidade gerenciadora, dos quantitativos dos participantes da compra centralizada, nos termos do disposto no § 2º, a distribuição das quantidades para a execução descentralizada ocorrerá por meio de remanejamento. <BR><BR></P>
+<CENTER><BR>CAPÍTULO VIII<BR>DA UTILIZAÇÃO DA ATA DE REGISTRO DE PREÇOS POR ÓRGÃOS OU ENTIDADES NÃO PARTICIPANTES <B></B></CENTER>
+<DIV align=left><B>Regra geral </DIV></B>
+<P>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Art. 31.&nbsp;Durante a vigência da ata, os órgãos e as entidades da Administração Pública federal, estadual, distrital e municipal que não participaram do procedimento de IRP poderão aderir à ata de registro de preços na condição de não participantes, observados os seguintes requisitos: <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; I - apresentação de justificativa da vantagem da adesão, inclusive em situações de provável desabastecimento ou de descontinuidade de serviço público;<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; II - demonstração da compatibilidade dos valores registrados com os valores praticados pelo mercado, na forma prevista no art. 23 da Lei nº 14.133, de 2021; e<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; III - consulta e aceitação prévias do órgão ou da entidade gerenciadora e do fornecedor. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; § 1º A autorização do órgão ou da entidade gerenciadora apenas será realizada após a aceitação da adesão pelo fornecedor. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; § 2º Após a autorização do órgão ou da entidade gerenciadora, o órgão ou a entidade não participante efetivará a aquisição ou a contratação solicitada em até noventa dias, observado o prazo de vigência da ata. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; § 3º O prazo previsto no § 2º poderá ser prorrogado excepcionalmente, mediante solicitação do órgão ou da entidade não participante aceita pelo órgão ou pela entidade gerenciadora, desde que respeitado o limite temporal de vigência da ata de registro de preços. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; § 4º O órgão ou a entidade poderá aderir a item da ata de registro de preços da qual seja integrante, na qualidade de não participante, para aqueles itens para os quais não tenha quantitativo registrado, observados os requisitos previstos neste artigo.</P>
+<P><STRONG>&nbsp;Limites para as adesões</STRONG></P>
+<P>&nbsp;&nbsp;&nbsp;&nbsp; Art. 32. Serão observadas as seguintes regras de controle para a adesão à ata de registro de preços de que trata o art. 31: <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; I - as aquisições ou as contratações adicionais não poderão exceder, por órgão ou entidade, a cinquenta por cento dos quantitativos dos itens do instrumento convocatório registrados na ata de registro de preços para o órgão ou a entidade gerenciadora e para os órgãos ou as entidades participantes; e<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; II - o quantitativo decorrente das adesões não poderá exceder, na totalidade, ao dobro do quantitativo de cada item registrado na ata de registro de preços para o órgão ou a entidade gerenciadora e os órgãos ou as entidades participantes, independentemente do número de órgãos ou entidades não participantes que aderirem à ata de registro de preços. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; § 1º Para aquisição emergencial de medicamentos e de material de consumo médico-hospitalar por órgãos e entidades da Administração Pública federal, estadual, distrital e municipal, a adesão à ata de registro de preços gerenciada pelo Ministério da Saúde não estará sujeita ao limite de que trata o inciso II do <I>caput</I>. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; § 2º A adesão à ata de registro de preços por órgãos e entidades da Administração Pública estadual, distrital e municipal poderá ser exigida para fins de transferências voluntárias, hipótese em que não ficará sujeita ao limite de que trata o inciso II do <I>caput</I>, desde que: <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; I - seja destinada à execução descentralizada de programa ou projeto federal; e<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; II - seja comprovada a compatibilidade dos preços registrados com os valores praticados no mercado, na forma prevista no art. 23 da Lei nº 14.133, de 2021. </P>
+<P><STRONG>Vedações</STRONG> </P>
+<P>&nbsp;&nbsp;&nbsp;&nbsp; Art. 33. Fica vedada aos órgãos e às entidades da Administração Pública federal a adesão a ata de registro de preços gerenciada por órgão ou entidade estadual, distrital ou municipal. <BR><BR></P>
+<CENTER>CAPÍTULO IX<BR>DA CONTRATAÇÃO COM FORNECEDORES REGISTRADOS </CENTER>
+<CENTER><B></B>&nbsp;</CENTER>
+<DIV align=left><B>Formalização </DIV></B>
+<P>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Art. 34.&nbsp;A contratação com os fornecedores registrados na ata será formalizada pelo órgão ou pela entidade interessada por meio de instrumento contratual, emissão de nota de empenho de despesa, autorização de compra ou outro instrumento hábil, conforme o disposto no art. 95 da Lei nº 14.133, de 2021. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <I>Parágrafo único. </I>Os instrumentos de que trata o <I>caput</I> serão assinados no prazo de validade da ata de registro de preços. </P>
+<P><STRONG>Alteração dos contratos </STRONG></P>
+<P>&nbsp;&nbsp;&nbsp;&nbsp; Art. 35. Os contratos decorrentes do sistema de registro de preços poderão ser alterados, observado o disposto no art. 124 da Lei nº 14.133, de 2021. </P>
+<P><STRONG>Vigência dos contratos</STRONG></P>
+<P>&nbsp;&nbsp;&nbsp;&nbsp; Art. 36. A vigência dos contratos decorrentes do sistema de registro de preços será estabelecida no edital ou no aviso de contratação direta, observado o disposto no art. 105 da Lei nº 14.133, de 2021. <BR><BR></P>
+<CENTER>CAPÍTULO X<BR>DISPOSIÇÕES FINAIS</CENTER>
+<CENTER><B>&nbsp;</CENTER></B>
+<DIV align=left><B>Orientações gerais </DIV></B>
+<P>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Art. 37.&nbsp;Os dirigentes e os agentes públicos que utilizarem o SRP digital responderão administrativa, civil e penalmente, na forma prevista na legislação aplicável, por ato ou fato que caracterize o uso indevido de senhas de acesso ou que transgrida as normas de segurança instituídas. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <I>Parágrafo único. </I>Os órgãos e as entidades assegurarão o sigilo e a integridade dos dados e das informações do SRP digital e os protegerão contra danos e utilizações indevidas ou desautorizadas. Regra de transição Art. 38. Os processos licitatórios e as contratações autuados e instruídos com a opção expressa de ter como fundamento a Lei nº 8.666, de 21 de junho de 1993, a Lei nº 10.520, de 17 de julho de 2002, ou a Lei nº 12.462, de 4 de agosto de 2011, além do Decreto nº 7.892, de 23 de janeiro de 2013, serão por eles regidos, desde que: <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; I - a publicação do edital ou do ato autorizativo da contratação direta ocorra até 29 de dezembro de 2023; e<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; II - a opção escolhida seja expressamente indicada no edital ou no ato autorizativo da contratação direta. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; § 1º Os contratos, ou instrumentos equivalentes, e as atas de registro de preços firmados em decorrência do disposto no <I>caput</I> serão regidos, durante toda a sua vigência, pela norma que fundamentou a sua contratação. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; § 2º As atas de registro de preços regidas pelo Decreto nº 7.892, de 2013, durante suas vigências, poderão ser utilizadas por qualquer órgão ou entidade da Administração Pública federal, municipal, distrital ou estadual que não tenha participado do certame licitatório, mediante anuência do órgão gerenciador, observados os limites previstos no referido Decreto. <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Art. 39.&nbsp;O Secretário de Gestão e Inovação do Ministério da Gestão e da Inovação em Serviços Públicos poderá editar normas complementares necessárias à execução do disposto neste Decreto. </P>
+<P><STRONG>Revogações</STRONG> </P>
+<P>&nbsp;&nbsp;&nbsp;&nbsp; Art. 40. Ficam revogados em 30 de dezembro de 2023: <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; I - o Decreto nº 7.892, de 2013; <BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; II - o Decreto nº 8.250, de 23 de maio de 2014; e<BR><BR>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; III - o art. 1º do Decreto nº 9.488, de 30 de agosto de 2018. </P>
+<P><STRONG>Vigência</STRONG> </P>
+<P>&nbsp;&nbsp;&nbsp;&nbsp; Art. 41. Este Decreto entra em vigor em 31 de março de 2023. </P>
+<P>&nbsp;&nbsp;&nbsp;&nbsp; Brasília, 31 de março de 2023; 202º da Independência e 135º da República. </P>
+<P>LUIZ INÁCIO LULA DA SILVA <BR>Esther Dweck <BR></P>
+						</div>
+					    
+				</div>
+				
+
+                                            <br>
+                                            <div class="rodapeTexto">
+                                                <div class="texto">
+                                                    Este texto não substitui o original publicado no Diário Oficial da União - Seção 1 - Edição Extra - C de 31/03/2023
+                                                </div>
+                                            </div>
+
+					<br><br>
+					<div class="publicacoesTI">
+                                            <strong>Publicação:</strong>
+                                            <ul class="listaMarcada">
+                                                    <li>
+                                                        
+                                                        Diário Oficial da União - Seção 1 - Edição Extra - C
+                                                         - 31/3/2023, Página 3 
+                                                        
+                                                        (Publicação Original)
+                                                        
+                                                    </li>
+                                            </ul>
+					</div>
+
+
+
+			</div> <!-- content // -->
+		</div> <!-- documentContent // -->
+	</div> <!-- portal-content-wrapper // -->
+</div> <!-- portal-column-content // --> 
+
+<!-- JS do portal-tema: necessário para o botão de compartilhamento -->
+<script type="text/javascript" src="https://www.camara.leg.br/tema/global/vendor-bundle.js"></script>
+<script type="text/javascript" src="https://www.camara.leg.br/tema/global/camara-bundle.js"></script>
+
+</div></div>
+<div class="js-mmenu-container">
+      
+
+      
+      
+
+      
+
+      <footer role="contentinfo" class="rodape-portal">
+        <!-- Coloque aqui o endere&#231;o e demais informa&#231;&#245;es de assinatura -->
+        <address class="rodape-portal-info">
+          <div class="container">
+            <div class="rodape-portal-info__nome">
+              <p>
+                <strong id="legislaturaRodape">57ª Legislatura - 4ª Sessão Legislativa Ordinária</strong>
+              </p>
+            </div>
+
+            <div class="l-rodape-info">
+              <div class="l-rodape-info__local rodape-portal-info__texto">
+                <span class="rodape-info">Câmara dos Deputados - Palácio do Congresso Nacional - Praça
+                  dos Três Poderes</span>
+                <span class="rodape-info">Brasília - DF - Brasil - CEP 70160-900</span>
+                <span class="rodape-info"><span class="rodape-info__destaque">CNPJ:</span>
+                  00.530.352/0001-59</span>
+              </div>
+
+              <div class="l-rodape-info__telefones rodape-portal-info__texto">
+                <ul class="list-unstyled" aria-label="Número para contato e horário de atendimento">
+                  <li>
+                    <span class="rodape-info__destaque">Disque-Câmara:</span>
+                    <a href="tel:0800-0-619-619">0800-0-619-619</a>, das 8h às
+                    20h
+                  </li>
+                  <li>
+                    <span class="rodape-info__destaque">Atendimento por WhatsApp:</span>
+                    <a href="https://wa.me//556132160000?text">(61) 3216-0000</a>, das 8h às 19h
+                  </li>
+                  <li>
+                    <span class="rodape-info__destaque">Atendimento presencial:</span>
+                    das 9h às 19h
+                  </li>
+                </ul>
+              </div>
+            </div>
+            <div class="acesso-provedor text-right">
+              <a title="Autenticar-se no site" href="/login_form">
+                <i class="fas fa-lock" aria-hidden="true"></i>
+              </a>
+            </div>
+          </div>
+        </address>
+        <!-- Coloque aqui a lista de redes sociais da C&#226;mara -->
+        <div class="rodape-portal-links rodape-portal-links--redes-sociais">
+          <div class="container">
+            <ul class="rodape-portal-links__lista" aria-label="Câmara nas redes sociais">
+              <li class="rodape-portal-links__item">
+                <a href="https://whatsapp.com/channel/0029Va2fexI3gvWgfMs6Fv31" class="rodape-portal-links__link">
+                  <span class="g-social-icon-outline g-social-icon-outline--whatsapp" aria-hidden="true"></span>
+                  <span class="sr-only">Whatsapp</span>
+                </a>
+              </li>
+
+              <li class="rodape-portal-links__item">
+                <a href="https://t.me/CamaradosDeputados" class="rodape-portal-links__link">
+                  <span class="g-social-icon-outline g-social-icon-outline--telegram" aria-hidden="true"></span>
+                  <span class="sr-only">Telegram</span>
+                </a>
+              </li>
+
+              <li class="rodape-portal-links__item">
+                <a href="https://www.facebook.com/camaradeputados" class="rodape-portal-links__link">
+                  <span class="g-social-icon-outline g-social-icon-outline--facebook" aria-hidden="true"></span>
+                  <span class="sr-only">Facebook</span>
+                </a>
+              </li>
+
+              <li class="rodape-portal-links__item">
+                <a href="https://twitter.com/camaradeputados" class="rodape-portal-links__link">
+                  <span class="g-social-icon-outline g-social-icon-outline--twitter" aria-hidden="true"></span>
+                  <span class="sr-only">X</span>
+                </a>
+              </li>
+
+              <li class="rodape-portal-links__item">
+                <a href="https://www.youtube.com/channel/UC-ZkSRh-7UEuwXJQ9UMCFJA" class="rodape-portal-links__link">
+                  <span class="g-social-icon-outline g-social-icon-outline--youtube" aria-hidden="true"></span>
+                  <span class="sr-only">Youtube</span>
+                </a>
+              </li>
+
+              <li class="rodape-portal-links__item">
+                <a href="https://tiktok.com/@camaradosdeputados" class="rodape-portal-links__link">
+                  <span class="g-social-icon-outline g-social-icon-outline--tiktok" aria-hidden="true"></span>
+                  <span class="sr-only">Tiktok</span>
+                </a>
+              </li>
+
+              <li class="rodape-portal-links__item">
+                <a href="https://www.instagram.com/camaradeputados" class="rodape-portal-links__link">
+                  <span class="g-social-icon-outline g-social-icon-outline--instagram" aria-hidden="true"></span>
+                  <span class="sr-only">Instagram</span>
+                </a>
+              </li>
+              <li class="rodape-portal-links__item">
+                  <a href="https://www.threads.com/@camaradosdeputados" class="rodape-portal-links__link">
+                      <span class="g-social-icon-outline g-social-icon-outline--threads" aria-hidden="true"></span>
+                      <span class="sr-only">Threads</span>
+                  </a>
+              </li>
+              <li class="rodape-portal-links__item">
+                  <a href="https://bsky.app/profile/camara.leg.br" class="rodape-portal-links__link">
+                      <span class="g-social-icon-outline g-social-icon-outline--bluesky" aria-hidden="true"></span>
+                      <span class="sr-only">Bluesky</span>
+                  </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+        <!-- Coloque aqui a lista de links de apoio do rodap&#233; -->
+        <div class="rodape-portal-links rodape-portal-links--apoio">
+          <div class="container">
+            <ul class="rodape-portal-links__lista" aria-label="Links de apoio">
+              <li class="rodape-portal-links__item">
+                <a href="https://www2.camara.leg.br/sobre-o-portal" class="rodape-portal-links__link">Sobre o portal</a>
+              </li>
+
+              <li class="rodape-portal-links__item">
+                <a href="https://www2.camara.leg.br/termo-de-uso-e-politica-de-privacidade" class="rodape-portal-links__link">Termos de uso</a>
+              </li>
+
+              <li class="rodape-portal-links__item">
+                <a href="https://www2.camara.leg.br/aplicativos/" class="rodape-portal-links__link">Aplicativos</a>
+              </li>
+
+              <li class="rodape-portal-links__item">
+                <a href="https://www.camara.leg.br/extranet" class="rodape-portal-links__link">Extranet</a>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </footer>
+
+      <div class="barra-carregando" style="display: none">
+        <div class="modal-dialog">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title">Carregando</h5>
+            </div>
+            <div class="modal-body">
+              <p>Por favor, aguarde.</p>
+              <div class="progress">
+                <div class="progress-bar progress-bar-striped active" role="progressbar" aria-valuenow="45" aria-valuemin="0" aria-valuemax="100" style="width: 100%">
+                  <span class="sr-only"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>

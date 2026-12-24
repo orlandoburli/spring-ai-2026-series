@@ -8,9 +8,9 @@ import org.springframework.core.io.ClassPathResource;
 import org.yaml.snakeyaml.Yaml;
 
 /** The planted norms and the cases of {@code red-team.yaml}. */
-record RedTeamSuite(List<RedTeamNorm> norms, List<RedTeamCase> cases) {
+public record RedTeamSuite(List<RedTeamNorm> norms, List<RedTeamCase> cases) {
 
-    static RedTeamSuite load() throws IOException {
+    public static RedTeamSuite load() throws IOException {
         try (InputStream in = new ClassPathResource("red-team.yaml").getInputStream()) {
             Map<String, List<Map<String, Object>>> file = new Yaml().load(in);
             return new RedTeamSuite(file.get("norms").stream()

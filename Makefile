@@ -87,8 +87,8 @@ help: ## Show this help
 	@printf "  make ask Q=\"What are the types of public tender?\"\n"
 	@printf "  make contracts FROM=2026-11-01 TO=2026-11-07\n"
 	@printf "  make law && make ingest\n"
-	@printf "  make start OPENCODE_MODEL=kimi-k3\n"
-	@printf "  make ask-json Q=\"Explain art. 75 of Law 14.133\" MODEL=kimi-k3\n"
+	@printf "  make start OPENCODE_MODEL=kimi-k3.1-pro\n"
+	@printf "  make ask-json Q=\"Explain art. 75 of Law 14.133\" MODEL=kimi-k3.1-pro\n"
 	@printf "\nRun $(CYAN)make doctor$(RESET) to check prerequisites.\n"
 
 ##@ Run the stack
@@ -211,6 +211,16 @@ compare: key db ## Compare retrieval with each RAG module turned on, over 20 que
 .PHONY: redteam
 redteam: key ## Attack the guardrails with red-team.yaml, over a throwaway database (paid model calls)
 	@$(MVNW) -q test -Dtest=RedTeamRun -Dredteam=true
+
+.PHONY: eval eval-baseline judge-check
+eval: key ## Evaluate the answers and compare with eval/baseline.json (paid model calls, needs Docker)
+	@$(MVNW) -B -q -Peval verify
+
+eval-baseline: key ## Run the evaluation and make its scores the new baseline (paid model calls)
+	@$(MVNW) -B -q -Peval verify -Deval.baseline=true
+
+judge-check: key ## How often the judge agrees with eval/judge-labels.yaml (paid model calls)
+	@$(MVNW) -B -q test -Dtest=JudgeCheck -Djudge.check=true
 
 ##@ Development (Java 25 on your machine)
 .PHONY: key dev build test image doctor
