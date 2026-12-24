@@ -17,7 +17,7 @@ git checkout part-03
 | 5 | [Spring AI in 2026, Part 5: Memory with the Session API](https://blog.orlandoburli.com.br/spring-ai-in-2026-part-5-memory-with-the-session-api-53ef1f2041a9) | `part-05` |
 | 6 | [Spring AI in 2026, Part 6: Tools and the agentic loop](https://blog.orlandoburli.com.br/spring-ai-in-2026-part-6-tools-and-the-agentic-loop-42b2152509c6) | `part-06` |
 | 7 | [Spring AI in 2026, Part 7: Guardrails](https://blog.orlandoburli.com.br/spring-ai-in-2026-part-7-guardrails-1e220c78f661) | `part-07` |
-| 8 | Evaluation as a deploy gate (article coming soon) | `part-08` |
+| 8 | [Spring AI in 2026, Part 8: Evaluation as a deploy gate](https://blog.orlandoburli.com.br/spring-ai-in-2026-part-8-evaluation-as-a-deploy-gate-49cf25436c9b) | `part-08` |
 | 9 | Production: tracing, cost, resilience | `part-09` |
 | 10 | MCP and multi-agent: the assistant as an MCP server, A2A and Agent Skills | `part-10` |
 
