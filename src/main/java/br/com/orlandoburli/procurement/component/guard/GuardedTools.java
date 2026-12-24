@@ -4,16 +4,23 @@ import java.util.Arrays;
 
 import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.ai.tool.ToolCallback;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Component;
 
 /** Every tool the model can call goes through {@link TokenizingToolCallback}. */
-public final class GuardedTools {
+@Component
+@Profile("!worker")
+public class GuardedTools {
 
-    private GuardedTools() {
+    private final TextFilter resultFilter;
+
+    public GuardedTools(Guardrails guardrails) {
+        this.resultFilter = guardrails.toolResultFilter();
     }
 
-    public static ToolCallback[] wrap(Object... tools) {
+    public ToolCallback[] wrap(Object... tools) {
         return Arrays.stream(ToolCallbacks.from(tools))
-            .map(TokenizingToolCallback::new)
+            .map(tool -> new TokenizingToolCallback(tool, resultFilter))
             .toArray(ToolCallback[]::new);
     }
 }

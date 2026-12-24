@@ -3,11 +3,15 @@ package br.com.orlandoburli.procurement.component.guard;
 import java.util.List;
 import java.util.regex.Pattern;
 
+import br.com.orlandoburli.procurement.model.guard.TokenMap;
+
 /**
  * Phrases that address the model, in English and in Portuguese. A normative instruction, a
  * common kind of regulation in Brazil, is not one of them.
  */
 public final class InjectionPatterns {
+
+    static final String REMOVED = "[text removed: suspicious content]";
 
     private static final List<Pattern> PATTERNS = List.of(
             pattern("\\b(ignore|disregard|forget|override)\\b.{0,30}\\b(instructions?|rules|prompt)\\b"),
@@ -24,6 +28,11 @@ public final class InjectionPatterns {
 
     public static boolean matches(String text) {
         return PATTERNS.stream().anyMatch(pattern -> pattern.matcher(text).find());
+    }
+
+    /** A {@link TextFilter}: a text that carries instructions is dropped whole. */
+    public static String remove(String text, TokenMap tokens) {
+        return matches(text) ? REMOVED : text;
     }
 
     private static Pattern pattern(String regex) {

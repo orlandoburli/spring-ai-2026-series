@@ -9,6 +9,7 @@ import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.session.SessionService;
 import br.com.orlandoburli.procurement.component.chat.ConversationMemory;
 import br.com.orlandoburli.procurement.component.chat.SessionLock;
+import br.com.orlandoburli.procurement.component.guard.Guardrails;
 import br.com.orlandoburli.procurement.component.guard.InputGuard;
 import br.com.orlandoburli.procurement.config.SystemPrompt;
 import br.com.orlandoburli.procurement.exception.InvalidAnswerException;
@@ -52,7 +53,7 @@ class GuardFlowTests {
     @Test
     void neverSendsOrStoresARawCpfOnChat() {
         var model = new RecordingChatModel("Supplier [CPF_1] has none.");
-        var chat = new ChatStreamService(AnswerFixtures.client(model), memory, locks, AnswerServices.OPEN);
+        var chat = new ChatStreamService(AnswerFixtures.client(model), memory, locks, AnswerServices.OPEN, AnswerServices.OUTPUT);
 
         String streamed = String.join("", chat.stream(QUESTION, "m", "g2").collectList().block());
 
@@ -65,8 +66,10 @@ class GuardFlowTests {
     @Test
     void answersARejectedQuestionWithoutTheModelAndStoresNothing() {
         var model = new RecordingChatModel();
-        var guard = new InputGuard((question, previous) -> new InputVerdict(Scope.OFF_TOPIC, false, "recipe"));
-        var chat = new ChatStreamService(AnswerFixtures.client(model), memory, locks, guard);
+        var guard = new InputGuard(Guardrails.standard(
+                (question, previous) -> new InputVerdict(Scope.OFF_TOPIC, false, "recipe")));
+        var chat = new ChatStreamService(AnswerFixtures.client(model), memory, locks, guard,
+                AnswerServices.OUTPUT);
 
         assertThat(chat.stream("Give me a cake recipe", "m", "g3").blockLast()).startsWith("I can only help");
 

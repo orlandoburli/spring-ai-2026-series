@@ -1,11 +1,11 @@
 package br.com.orlandoburli.procurement.component.guard;
 
+import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
 
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
-import br.com.orlandoburli.procurement.model.guard.TokenMap;
 
 /**
  * The output rules on a stream. A link or a token can arrive split in two, so a last word
@@ -19,7 +19,7 @@ public final class StreamCleaner {
     private StreamCleaner() {
     }
 
-    public static Flux<String> clean(Flux<String> chunks, TokenMap tokens) {
+    public static Flux<String> clean(Flux<String> chunks, UnaryOperator<String> filter) {
         return Flux.defer(() -> {
             var held = new StringBuilder();
             return chunks.concatMap(chunk -> {
@@ -28,12 +28,8 @@ public final class StreamCleaner {
                 int end = unfinished.find() ? held.lastIndexOf(" ", unfinished.start()) + 1 : held.length();
                 String ready = held.substring(0, end);
                 held.delete(0, end);
-                return ready.isEmpty() ? Mono.<String>empty() : Mono.just(clean(ready, tokens));
-            }).concatWith(Mono.defer(() -> held.isEmpty() ? Mono.empty() : Mono.just(clean(held.toString(), tokens))));
+                return ready.isEmpty() ? Mono.<String>empty() : Mono.just(filter.apply(ready));
+            }).concatWith(Mono.defer(() -> held.isEmpty() ? Mono.empty() : Mono.just(filter.apply(held.toString()))));
         });
-    }
-
-    private static String clean(String text, TokenMap tokens) {
-        return PersonalDataRedactor.mask(UrlFilter.clean(text), tokens);
     }
 }

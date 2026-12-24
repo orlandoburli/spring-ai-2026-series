@@ -1,42 +1,44 @@
 package br.com.orlandoburli.procurement.component.guard;
 
 import java.util.List;
+import java.util.Optional;
 
-import org.apache.commons.logging.Log;
-import org.apache.commons.logging.LogFactory;
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.MessageType;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
-import br.com.orlandoburli.procurement.model.guard.InputVerdict;
+import br.com.orlandoburli.procurement.model.chat.Answer;
+import br.com.orlandoburli.procurement.model.guard.IncomingQuestion;
 import br.com.orlandoburli.procurement.model.guard.ScreenedQuestion;
 import br.com.orlandoburli.procurement.model.guard.TokenMap;
 
 /**
- * The first thing a question meets: personal data goes behind tokens, then a classifier
- * decides. A rejected question is not searched, sent to a tool or stored.
+ * The first thing a question meets: personal data goes behind tokens, then each
+ * {@link QuestionGuard} has its say. A rejected question is not searched, sent to a tool or stored.
  */
 @Component
 @Profile("!worker")
 public class InputGuard {
 
-    private static final Log log = LogFactory.getLog(InputGuard.class);
+    private final Guardrails guardrails;
 
-    private final QuestionClassifier classifier;
-
-    public InputGuard(QuestionClassifier classifier) {
-        this.classifier = classifier;
+    public InputGuard(Guardrails guardrails) {
+        this.guardrails = guardrails;
     }
 
     public ScreenedQuestion screen(String question, List<Message> history) {
         var tokens = new TokenMap();
-        String redacted = PersonalDataRedactor.tokenize(question, tokens);
-        InputVerdict verdict = classifier.classify(redacted, previousQuestion(history));
-        log.info("input guard: " + verdict.scope() + ", asksToChangeRules=" + verdict.asksToChangeRules()
-                + ", reason: " + verdict.reason());
-        return new ScreenedQuestion(redacted, tokens, FixedAnswers.of(verdict));
+        String redacted = guardrails.questionFilter().apply(question, tokens);
+        var incoming = new IncomingQuestion(redacted, previousQuestion(history));
+        @Nullable Answer refusal = guardrails.questionGuards()
+            .stream()
+            .map(guard -> guard.check(incoming))
+            .flatMap(Optional::stream)
+            .findFirst()
+            .orElse(null);
+        return new ScreenedQuestion(redacted, tokens, refusal);
     }
 
     private static @Nullable String previousQuestion(List<Message> history) {

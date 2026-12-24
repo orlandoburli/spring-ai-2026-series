@@ -6,10 +6,11 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 
+import br.com.orlandoburli.procurement.component.guard.Guardrails;
 import br.com.orlandoburli.procurement.component.guard.LlmQuestionClassifier;
 import br.com.orlandoburli.procurement.component.guard.QuestionClassifier;
 
-/** The classifier in front of every question. */
+/** The guards, and the classifier one of them asks. */
 @Configuration(proxyBeanMethods = false)
 @Profile("!worker")
 public class GuardConfiguration {
@@ -21,5 +22,10 @@ public class GuardConfiguration {
             return (question, previous) -> LlmQuestionClassifier.allow("classifier disabled");
         }
         return new LlmQuestionClassifier(QueryStages.helper(builder).build());
+    }
+
+    @Bean
+    public Guardrails guardrails(QuestionClassifier classifier) {
+        return Guardrails.standard(classifier);
     }
 }

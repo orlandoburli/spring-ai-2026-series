@@ -17,6 +17,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
+import br.com.orlandoburli.procurement.component.answer.OutputCheck;
 import br.com.orlandoburli.procurement.component.chat.ConversationMemory;
 import br.com.orlandoburli.procurement.component.chat.SessionLease;
 import br.com.orlandoburli.procurement.component.chat.SessionLock;
@@ -30,12 +31,15 @@ public class ChatStreamService {
     private final ConversationMemory memory;
     private final SessionLock locks;
     private final InputGuard guard;
+    private final OutputCheck output;
 
-    public ChatStreamService(ChatClient chat, ConversationMemory memory, SessionLock locks, InputGuard guard) {
+    public ChatStreamService(ChatClient chat, ConversationMemory memory, SessionLock locks, InputGuard guard,
+            OutputCheck output) {
         this.chat = chat;
         this.memory = memory;
         this.locks = locks;
         this.guard = guard;
+        this.output = output;
     }
 
     public Flux<String> stream(String question, String model, String sessionId) {
@@ -73,6 +77,6 @@ public class ChatStreamService {
             .advisors(SessionAdvisors.session(sessionId))
             .stream()
             .content();
-        return StreamCleaner.clean(chunks, tokens).doOnNext(text::append).concatWith(store);
+        return StreamCleaner.clean(chunks, chunk -> output.clean(chunk, tokens)).doOnNext(text::append).concatWith(store);
     }
 }

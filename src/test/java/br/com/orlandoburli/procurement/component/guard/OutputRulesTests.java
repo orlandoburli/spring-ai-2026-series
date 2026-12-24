@@ -23,7 +23,7 @@ class OutputRulesTests {
         tokens.token("CPF", "12345678909", "12345678909");
 
         String streamed = String.join("", StreamCleaner
-            .clean(Flux.just("Supplier [CP", "F_1] see ht", "tps://attacker.exam", "ple/x now"), tokens)
+            .clean(Flux.just("Supplier [CP", "F_1] see ht", "tps://attacker.exam", "ple/x now"), chunk -> PersonalDataRedactor.mask(UrlFilter.clean(chunk), tokens))
             .collectList()
             .block());
 

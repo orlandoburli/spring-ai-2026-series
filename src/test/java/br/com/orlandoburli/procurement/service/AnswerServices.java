@@ -1,6 +1,8 @@
 package br.com.orlandoburli.procurement.service;
 
 import br.com.orlandoburli.procurement.component.answer.OutputCheck;
+import br.com.orlandoburli.procurement.component.guard.GuardedTools;
+import br.com.orlandoburli.procurement.component.guard.Guardrails;
 import br.com.orlandoburli.procurement.component.guard.InputGuard;
 import br.com.orlandoburli.procurement.component.guard.LlmQuestionClassifier;
 import br.com.orlandoburli.procurement.component.guard.TokenVault;
@@ -35,17 +37,21 @@ final class AnswerServices {
     static final TokenVault VAULT = new TokenVault();
 
     /** A guard whose classifier lets every question through. */
-    static final InputGuard OPEN = new InputGuard((question, previous) -> LlmQuestionClassifier.allow("test"));
+    static final Guardrails GUARDS = Guardrails.standard((question, previous) -> LlmQuestionClassifier.allow("test"));
+
+    static final InputGuard OPEN = new InputGuard(GUARDS);
+
+    static final OutputCheck OUTPUT = new OutputCheck(GUARDS);
 
     private AnswerServices() {
     }
 
     static AnswerLoop loop(ConversationMemory memory, Validator validator, PendingToolCalls pending,
             RefreshTools refresh) {
-        return new AnswerLoop(new ModelCaller(memory, refresh),
+        return new AnswerLoop(new ModelCaller(memory, refresh, new GuardedTools(GUARDS)),
                 new AnswerChecker(validator, new CitationMatcher()), new ToolLoopInspector(),
                 new PauseHandler(pending, VAULT), new ToolSources(), memory,
-                new EarlierToolCitations(new CitationMatcher(), new ToolSources()), new OutputCheck());
+                new EarlierToolCitations(new CitationMatcher(), new ToolSources()), OUTPUT);
     }
 
     /** A service for tests that never pause on a tool call. */
@@ -56,7 +62,8 @@ final class AnswerServices {
 
     static DecisionService decisions(ChatClient resume, SessionLock locks, PendingToolCalls pending,
             ToolCallingManager manager, RefreshTools refresh, AnswerLoop loop) {
-        var executor = new PausedCallExecutor(manager, ToolsFixture.contracts(), refresh);
+        var executor = new PausedCallExecutor(manager, ToolsFixture.contracts(), refresh,
+                new GuardedTools(GUARDS));
         return new DecisionService(resume, locks, pending, executor, loop, VAULT);
     }
 

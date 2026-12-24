@@ -12,7 +12,7 @@ import br.com.orlandoburli.procurement.model.guard.TokenMap;
  * A tool as the model sees it: the arguments get their real values back just before the
  * call, and the result is screened and tokenized on the way to the model.
  */
-public record TokenizingToolCallback(ToolCallback delegate) implements ToolCallback {
+public record TokenizingToolCallback(ToolCallback delegate, TextFilter resultFilter) implements ToolCallback {
 
     private static final String FORGOTTEN =
             "{\"error\":\"that CPF is no longer available: ask the user to type it again\"}";
@@ -41,6 +41,6 @@ public record TokenizingToolCallback(ToolCallback delegate) implements ToolCallb
         if (PersonalDataRedactor.hasCpfToken(real)) {
             return FORGOTTEN;
         }
-        return ToolResultScreen.screen(delegate.call(real), text -> PersonalDataRedactor.tokenizeCpfs(text, tokens));
+        return JsonTextFields.rewrite(delegate.call(real), text -> resultFilter.apply(text, tokens));
     }
 }

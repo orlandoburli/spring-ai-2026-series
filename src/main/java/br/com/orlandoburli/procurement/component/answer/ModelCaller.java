@@ -35,9 +35,9 @@ public class ModelCaller {
         .maxRepeatAttempts(1)
         .build();
 
-    public ModelCaller(ConversationMemory memory, RefreshTools refresh) {
+    public ModelCaller(ConversationMemory memory, RefreshTools refresh, GuardedTools guarded) {
         this.memory = memory;
-        this.refresh = GuardedTools.wrap(refresh);
+        this.refresh = guarded.wrap(refresh);
     }
 
     ResponseEntity<ChatResponse, Answer> ask(ChatClientRequestSpec request, QuestionTurn turn, TurnLog seen) {

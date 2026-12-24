@@ -36,9 +36,10 @@ public class PausedCallExecutor {
     private final ToolCallingManager toolCalls;
     private final List<ToolCallback> allTools;
 
-    public PausedCallExecutor(ToolCallingManager toolCalls, List<ContractTool> contracts, RefreshTools refresh) {
+    public PausedCallExecutor(ToolCallingManager toolCalls, List<ContractTool> contracts, RefreshTools refresh,
+            GuardedTools guarded) {
         this.toolCalls = toolCalls;
-        this.allTools = List.of(GuardedTools.wrap(Stream.concat(contracts.stream(), Stream.of(refresh)).toArray()));
+        this.allTools = List.of(guarded.wrap(Stream.concat(contracts.stream(), Stream.of(refresh)).toArray()));
     }
 
     /** The conversation with the results of the paused calls. */

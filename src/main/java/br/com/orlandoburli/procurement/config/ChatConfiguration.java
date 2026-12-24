@@ -32,17 +32,18 @@ public class ChatConfiguration {
     @Bean
     @Primary
     public ChatClient chatClient(ChatClient.Builder builder, RetrievalAugmentationAdvisor retrieval, List<ContractTool> tools,
-            ToolCallingManager toolCalls, @Value("${procurement.tools.search:false}") boolean toolSearch) {
+            ToolCallingManager toolCalls, GuardedTools guarded,
+            @Value("${procurement.tools.search:false}") boolean toolSearch) {
         builder.defaultSystem(SystemPrompt.TEXT)
             .defaultAdvisors(new TodayAdvisor(Clock.system(ZoneId.of("America/Sao_Paulo"))), retrieval)
-            .defaultTools((Object[]) GuardedTools.wrap(tools.toArray()));
+            .defaultTools((Object[]) guarded.wrap(tools.toArray()));
         return withToolSearch(builder, toolCalls, toolSearch).build();
     }
 
     @Bean
     public ChatClient resumeChatClient(ChatClient.Builder builder, List<ContractTool> tools, ToolCallingManager toolCalls,
-            @Value("${procurement.tools.search:false}") boolean toolSearch) {
-        builder.defaultTools((Object[]) GuardedTools.wrap(tools.toArray()));
+            GuardedTools guarded, @Value("${procurement.tools.search:false}") boolean toolSearch) {
+        builder.defaultTools((Object[]) guarded.wrap(tools.toArray()));
         return withToolSearch(builder, toolCalls, toolSearch).build();
     }
 
