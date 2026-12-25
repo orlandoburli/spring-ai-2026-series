@@ -1,5 +1,7 @@
 package br.com.orlandoburli.procurement.component.answer;
 
+import io.micrometer.observation.ObservationRegistry;
+import io.micrometer.observation.Observation;
 import java.util.List;
 
 import org.springframework.context.annotation.Profile;
@@ -16,14 +18,20 @@ import br.com.orlandoburli.procurement.model.guard.TokenMap;
 public class OutputCheck {
 
     private final Guardrails guardrails;
+    private final ObservationRegistry observations;
 
-    public OutputCheck(Guardrails guardrails) {
+    public OutputCheck(Guardrails guardrails, ObservationRegistry observations) {
+        this.observations = observations;
         this.guardrails = guardrails;
     }
 
     /** Reasons for the retry loop, or nothing. */
     public List<String> problems(Answer answer) {
-        return guardrails.answerGuards().stream().flatMap(guard -> guard.problems(answer).stream()).toList();
+        return Observation.createNotStarted("procurement.output.check", observations)
+            .observe(() -> guardrails.answerGuards()
+                .stream()
+                .flatMap(guard -> guard.problems(answer).stream())
+                .toList());
     }
 
     public Answer clean(Answer answer, TokenMap tokens) {

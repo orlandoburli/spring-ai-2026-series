@@ -1,5 +1,9 @@
 package br.com.orlandoburli.procurement.config;
 
+import br.com.orlandoburli.procurement.model.cost.Stage;
+import br.com.orlandoburli.procurement.component.rag.DegradationPolicy;
+import br.com.orlandoburli.procurement.client.ModelCallAdvisors;
+import java.util.function.Function;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.ToolCallingAdvisor;
 import org.springframework.ai.decision.DecisionModel;
@@ -28,14 +32,17 @@ public class RagConfiguration {
 
     @Bean
     public RetrievalAugmentationAdvisor ragAdvisor(ChatClient.Builder builder, NormsProperties norms,
-            HybridDocumentRetriever retriever, DocumentPostProcessor reranker, AmountUpdates amounts) {
-        ChatClient.Builder helper = QueryStages.helper(builder);
+            HybridDocumentRetriever retriever, DocumentPostProcessor reranker, AmountUpdates amounts,
+            ModelCallAdvisors calls, DegradationPolicy degradation) {
+        Function<Stage, ChatClient.Builder> helper =
+                stage -> QueryStages.helper(builder).defaultAdvisors(calls.at(stage));
         return RetrievalAugmentationAdvisor.builder()
             // A follow-up is completed first. The filters come before the rewrite, so they
             // are read from the question as asked, not from the search terms.
-            .queryTransformers(QueryStages.compression(helper), new FilterExtractor(helper.clone(), norms),
-                    QueryStages.rewriter(helper))
-            .queryExpander(QueryStages.expander(helper))
+            .queryTransformers(QueryStages.compression(helper.apply(Stage.COMPRESSION), degradation),
+                    new FilterExtractor(helper.apply(Stage.FILTERS), norms, degradation),
+                    QueryStages.optional(QueryStages.rewriter(helper.apply(Stage.REWRITE)), degradation))
+            .queryExpander(QueryStages.optional(QueryStages.expander(helper.apply(Stage.EXPANSION)), degradation))
             .documentRetriever(retriever)
             .documentJoiner(new ConcatenationDocumentJoiner())
             .documentPostProcessors(reranker, amounts)
@@ -47,10 +54,11 @@ public class RagConfiguration {
 
     @Bean
     public DocumentPostProcessor reranker(ChatClient.Builder builder, RetrievalProperties properties,
-            ObjectProvider<DecisionModel> decisions) {
+            ObjectProvider<DecisionModel> decisions, ModelCallAdvisors calls, DegradationPolicy degradation) {
         if (properties.reranker() == RerankerType.DECISION) {
             return DecisionDocumentReranker.builder(decisions.getObject()).topK(properties.topK()).build();
         }
-        return new LlmDocumentReranker(QueryStages.helper(builder), properties.topK(), properties.rerankChars());
+        return new LlmDocumentReranker(QueryStages.helper(builder).defaultAdvisors(calls.at(Stage.RERANK)),
+                properties.topK(), properties.rerankChars(), degradation);
     }
 }

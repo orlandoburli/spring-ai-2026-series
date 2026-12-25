@@ -1,5 +1,8 @@
 package br.com.orlandoburli.procurement.config;
 
+import br.com.orlandoburli.procurement.model.cost.Stage;
+import br.com.orlandoburli.procurement.component.rag.DegradationPolicy;
+import br.com.orlandoburli.procurement.client.ModelCallAdvisors;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -17,11 +20,13 @@ public class GuardConfiguration {
 
     @Bean
     public QuestionClassifier questionClassifier(ChatClient.Builder builder,
-            @Value("${assistant.guard.input-classifier:true}") boolean enabled) {
+            @Value("${assistant.guard.input-classifier:true}") boolean enabled, ModelCallAdvisors calls,
+            DegradationPolicy degradation) {
         if (!enabled) {
             return (question, previous) -> LlmQuestionClassifier.allow("classifier disabled");
         }
-        return new LlmQuestionClassifier(QueryStages.helper(builder).build());
+        return new LlmQuestionClassifier(
+                QueryStages.helper(builder).defaultAdvisors(calls.at(Stage.INPUT_GUARD)).build(), degradation);
     }
 
     @Bean

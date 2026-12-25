@@ -86,7 +86,7 @@ class LlmDocumentRerankerTests {
                 return OpenAiChatOptions.builder().model("stub").build();
             }
         };
-        return new LlmDocumentReranker(ChatClient.builder(model), 2, 1_500);
+        return new LlmDocumentReranker(ChatClient.builder(model), 2, 1_500, Degradations.none());
     }
 
     private static Document doc(String id, double score) {

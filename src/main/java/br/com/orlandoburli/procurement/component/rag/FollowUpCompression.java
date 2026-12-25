@@ -1,5 +1,6 @@
 package br.com.orlandoburli.procurement.component.rag;
 
+import br.com.orlandoburli.procurement.model.cost.Stage;
 import java.util.List;
 
 import org.apache.commons.logging.Log;
@@ -27,9 +28,11 @@ public class FollowUpCompression implements QueryTransformer {
     private static final int TURNS = 3;
 
     private final QueryTransformer compression;
+    private final DegradationPolicy degradation;
 
-    public FollowUpCompression(QueryTransformer compression) {
+    public FollowUpCompression(QueryTransformer compression, DegradationPolicy degradation) {
         this.compression = compression;
+        this.degradation = degradation;
     }
 
     @Override
@@ -38,17 +41,15 @@ public class FollowUpCompression implements QueryTransformer {
         if (earlier.isEmpty()) {
             return query;
         }
-        try {
-            Query standalone = compression.transform(query.mutate().history(earlier).build());
-            log.debug("standalone question: " + standalone.text());
-            // The context map is the advisor's own, shared with the question as typed.
-            query.context().put(STANDALONE_QUESTION, standalone.text());
-            return standalone;
-        }
-        catch (RuntimeException e) {
-            log.warn("Searching with the follow-up as typed: " + e.getMessage());
-            return query;
-        }
+        return degradation.orElse(Stage.COMPRESSION, () -> standalone(query, earlier), () -> query);
+    }
+
+    private Query standalone(Query query, List<Message> earlier) {
+        Query standalone = compression.transform(query.mutate().history(earlier).build());
+        log.debug("standalone question: " + standalone.text());
+        // The context map is the advisor's own, shared with the question as typed.
+        query.context().put(STANDALONE_QUESTION, standalone.text());
+        return standalone;
     }
 
     /**

@@ -1,0 +1,189 @@
+{
+  "apiVersion": 1,
+  "groups": [
+    {
+      "orgId": 1,
+      "name": "procurement",
+      "folder": "Procurement assistant",
+      "interval": "1m",
+      "rules": [
+        {
+          "uid": "budget-80",
+          "title": "Daily budget above 80%",
+          "condition": "C",
+          "for": "0s",
+          "noDataState": "OK",
+          "annotations": {
+            "summary": "More than 80% of DAILY_BUDGET_USD is spent."
+          },
+          "data": [
+            {
+              "refId": "A",
+              "datasourceUid": "prometheus",
+              "relativeTimeRange": {
+                "from": 900,
+                "to": 0
+              },
+              "model": {
+                "refId": "A",
+                "expr": "sum(procurement_budget_spent) / sum(procurement_budget_daily)",
+                "instant": true
+              }
+            },
+            {
+              "refId": "C",
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "C",
+                "type": "threshold",
+                "expression": "A",
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0.8
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "uid": "degraded-10",
+          "title": "More than 10% of answers degraded",
+          "condition": "C",
+          "for": "15m",
+          "noDataState": "OK",
+          "annotations": {
+            "summary": "A helper stage keeps failing. See the provider dashboard."
+          },
+          "data": [
+            {
+              "refId": "A",
+              "datasourceUid": "prometheus",
+              "relativeTimeRange": {
+                "from": 900,
+                "to": 0
+              },
+              "model": {
+                "refId": "A",
+                "expr": "sum(increase(procurement_questions_total{degraded=\"true\"}[15m])) / sum(increase(procurement_questions_total[15m]))",
+                "instant": true
+              }
+            },
+            {
+              "refId": "C",
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "C",
+                "type": "threshold",
+                "expression": "A",
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0.1
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "uid": "provider-errors-5",
+          "title": "Provider 429 or 5xx above 5%",
+          "condition": "C",
+          "for": "10m",
+          "noDataState": "OK",
+          "annotations": {
+            "summary": "The provider is rate limiting or failing."
+          },
+          "data": [
+            {
+              "refId": "A",
+              "datasourceUid": "prometheus",
+              "relativeTimeRange": {
+                "from": 900,
+                "to": 0
+              },
+              "model": {
+                "refId": "A",
+                "expr": "sum(rate(gen_ai_client_operation_milliseconds_count{error=~\"RateLimitException|InternalServerException\"}[10m])) / sum(rate(gen_ai_client_operation_milliseconds_count[10m]))",
+                "instant": true
+              }
+            },
+            {
+              "refId": "C",
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "C",
+                "type": "threshold",
+                "expression": "A",
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0.05
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "uid": "ingest-stale",
+          "title": "Ingestion has not succeeded for two runs",
+          "condition": "C",
+          "for": "0s",
+          "noDataState": "OK",
+          "annotations": {
+            "summary": "The jobs run daily: the last success is more than two days old."
+          },
+          "data": [
+            {
+              "refId": "A",
+              "datasourceUid": "prometheus",
+              "relativeTimeRange": {
+                "from": 900,
+                "to": 0
+              },
+              "model": {
+                "refId": "A",
+                "expr": "time() - max by (task) (last_over_time(procurement_ingest_last_success[30d]))",
+                "instant": true
+              }
+            },
+            {
+              "refId": "C",
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "C",
+                "type": "threshold",
+                "expression": "A",
+                "conditions": [
+                  {
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        172800
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

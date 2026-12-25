@@ -1,5 +1,6 @@
 package br.com.orlandoburli.procurement.component.rag;
 
+import br.com.orlandoburli.procurement.model.cost.Stage;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
@@ -39,8 +40,10 @@ public class FilterExtractor implements QueryTransformer {
     private final ChatClient chat;
     private final Set<String> normIds;
     private final String normList;
+    private final DegradationPolicy degradation;
 
-    public FilterExtractor(ChatClient.Builder builder, NormsProperties norms) {
+    public FilterExtractor(ChatClient.Builder builder, NormsProperties norms, DegradationPolicy degradation) {
+        this.degradation = degradation;
         this.chat = builder.build();
         this.normIds = norms.items().stream().map(Norm::id).collect(Collectors.toSet());
         this.normList = norms.items().stream()
@@ -76,7 +79,7 @@ public class FilterExtractor implements QueryTransformer {
         }
         catch (RuntimeException e) {
             // Without filters the search is only wider.
-            log.warn("No filters for this question: " + e.getMessage());
+            degradation.degraded(Stage.FILTERS, e);
             return null;
         }
     }

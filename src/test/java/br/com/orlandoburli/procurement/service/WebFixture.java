@@ -9,7 +9,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import br.com.orlandoburli.procurement.component.chat.ConversationMemory;
 import br.com.orlandoburli.procurement.component.chat.SessionLock;
 import br.com.orlandoburli.procurement.config.ModelProperties;
-import br.com.orlandoburli.procurement.controller.AnswerController;
+import br.com.orlandoburli.procurement.controller.AskController;
 import br.com.orlandoburli.procurement.controller.ApiExceptionHandler;
 import br.com.orlandoburli.procurement.controller.ChatController;
 
@@ -21,14 +21,17 @@ final class WebFixture {
 
     static ChatController chatController(ChatClient chat, ModelProperties models, ConversationMemory memory,
             SessionLock locks) {
-        return new ChatController(new ChatStreamService(chat, memory, locks, AnswerServices.OPEN, AnswerServices.OUTPUT), models);
+        return new ChatController(new ChatStreamService(chat, memory, locks, AnswerServices.OPEN, AnswerServices.OUTPUT), models,
+                Meters.open());
     }
 
     static MockMvc mvc(ChatController chat, AnswerService answers, ModelProperties models) {
-        return mvc(chat, new AnswerController(answers, mock(DecisionService.class), models));
+        return mvc(chat, new AskController(new AskService(answers, mock(DecisionService.class), Meters.open()), models));
     }
 
     static MockMvc mvc(Object... controllers) {
-        return MockMvcBuilders.standaloneSetup(controllers).setControllerAdvice(new ApiExceptionHandler()).build();
+        return MockMvcBuilders.standaloneSetup(controllers).setControllerAdvice(new ApiExceptionHandler())
+            .setApiVersionStrategy(ApiVersions.strategy())
+            .build();
     }
 }

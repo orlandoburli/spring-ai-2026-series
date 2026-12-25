@@ -46,20 +46,23 @@ public class NormIngestion {
         this.props = props;
     }
 
-    public void ingest() throws IOException {
+    /** The number of articles embedded again. */
+    public int ingest() throws IOException {
         store.prepare();
+        int embedded = 0;
         for (var norm : norms.items()) {
-            ingest(norm);
+            embedded += ingest(norm);
         }
         vectors.removePart3Rows();
         vectors.addSignatureDay();
+        return embedded;
     }
 
-    private void ingest(Norm norm) throws IOException {
+    private int ingest(Norm norm) throws IOException {
         Path file = props.dataDir().resolve(norm.file());
         if (!Files.isRegularFile(file)) {
             log.warn("No " + norm.title() + " at " + file + ": run make law");
-            return;
+            return 0;
         }
         // The settings count too: a new title or article range changes the documents.
         String fingerprint = FileHashes.sha256(file) + ":" + Integer.toHexString(
@@ -68,6 +71,6 @@ public class NormIngestion {
             ? pdf -> valuesTable.read(pdf, norm, norms.require("law-14133"))
             : html -> articles.split(law.read(html, norm), norm);
         // A norm is replaced whole, so an article that left the file leaves the index.
-        store.store(file, fingerprint, reading, () -> vectors.deleteNorm(norm.id()));
+        return store.store(file, fingerprint, reading, () -> vectors.deleteNorm(norm.id()));
     }
 }

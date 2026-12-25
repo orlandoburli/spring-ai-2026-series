@@ -1,5 +1,6 @@
 package br.com.orlandoburli.procurement.eval.model;
 
+import br.com.orlandoburli.procurement.model.judge.JudgeVerdict;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 

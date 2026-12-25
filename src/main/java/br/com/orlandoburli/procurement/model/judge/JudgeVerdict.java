@@ -1,4 +1,4 @@
-package br.com.orlandoburli.procurement.eval.model;
+package br.com.orlandoburli.procurement.model.judge;
 
 import com.fasterxml.jackson.annotation.JsonPropertyDescription;
 import java.util.List;

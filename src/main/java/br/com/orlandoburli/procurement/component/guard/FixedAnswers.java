@@ -30,6 +30,10 @@ public final class FixedAnswers {
         return verdict.scope() == Scope.GREETING_OR_HELP ? answer(HELP) : null;
     }
 
+    public static boolean isRefusal(Answer answer) {
+        return REFUSAL.equals(answer.text());
+    }
+
     private static Answer answer(String text) {
         return new Answer(text, List.of(), Confidence.LOW, null);
     }

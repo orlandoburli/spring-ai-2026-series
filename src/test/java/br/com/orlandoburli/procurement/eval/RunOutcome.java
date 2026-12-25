@@ -12,7 +12,7 @@ import java.util.List;
 
 /** Compares a run with the baseline and writes the report; with {@code eval.baseline}, a new one. */
 record RunOutcome(List<List<RunResult>> results, String answerModel, String judgeModel, long tokens,
-        double seconds) {
+        double seconds, EvalSpend spend) {
 
     private static final Path OUTPUT = Path.of("target/eval");
 
@@ -25,7 +25,8 @@ record RunOutcome(List<List<RunResult>> results, String answerModel, String judg
         var times = results.stream().flatMap(List::stream).mapToDouble(RunResult::seconds).sorted().toArray();
         String totals = "%d cases, run twice, in %.0f s. Median answer %.1f s. %d model tokens. Answers: %s. Judge: %s."
             .formatted(results.size(), seconds, times.length == 0 ? 0 : times[times.length / 2], tokens,
-                    answerModel, judgeModel);
+                    answerModel, judgeModel)
+            + "\n\n" + spend.line();
         String report = EvalReport.of(results, now, baseline.metrics(), reasons, totals);
         Files.writeString(OUTPUT.resolve("report.md"), report);
         System.out.println(report);

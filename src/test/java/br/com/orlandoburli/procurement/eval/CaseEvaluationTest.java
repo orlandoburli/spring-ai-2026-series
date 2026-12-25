@@ -1,7 +1,7 @@
 package br.com.orlandoburli.procurement.eval;
 
 import br.com.orlandoburli.procurement.eval.check.HardChecks;
-import br.com.orlandoburli.procurement.eval.judge.AnswerJudge;
+import br.com.orlandoburli.procurement.component.judge.AnswerJudge;
 import br.com.orlandoburli.procurement.eval.model.EvalCase;
 import br.com.orlandoburli.procurement.eval.model.Observation;
 import br.com.orlandoburli.procurement.eval.model.RunResult;

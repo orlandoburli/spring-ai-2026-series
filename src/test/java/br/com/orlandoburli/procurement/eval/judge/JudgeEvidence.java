@@ -1,5 +1,6 @@
 package br.com.orlandoburli.procurement.eval.judge;
 
+import br.com.orlandoburli.procurement.component.judge.ToolText;
 import br.com.orlandoburli.procurement.component.guard.PersonalDataRedactor;
 import br.com.orlandoburli.procurement.model.guard.TokenMap;
 import br.com.orlandoburli.procurement.eval.model.EvalCase;

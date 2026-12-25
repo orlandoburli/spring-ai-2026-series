@@ -1,0 +1,1 @@
+{"prompt_tokens":63,"completion_tokens":38,"total_tokens":101,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens_details":{"reasoning_tokens":34},"cost":0,"opencode":{"billing_source":"go-plus","list_cost":2.731e-05,"allowance":7.283e-05,"tokens":{"input":63,"output":38,"reasoning":34,"cache_read":0,"cache_write_5m":0,"cache_write_1h":0}}}

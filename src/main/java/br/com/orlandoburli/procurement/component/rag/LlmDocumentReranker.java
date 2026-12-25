@@ -1,5 +1,6 @@
 package br.com.orlandoburli.procurement.component.rag;
 
+import br.com.orlandoburli.procurement.model.cost.Stage;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -36,8 +37,10 @@ public class LlmDocumentReranker implements DocumentPostProcessor {
     private final ChatClient chat;
     private final int topK;
     private final int maxChars;
+    private final DegradationPolicy degradation;
 
-    public LlmDocumentReranker(ChatClient.Builder builder, int topK, int maxChars) {
+    public LlmDocumentReranker(ChatClient.Builder builder, int topK, int maxChars, DegradationPolicy degradation) {
+        this.degradation = degradation;
         this.chat = builder.build();
         this.topK = topK;
         this.maxChars = maxChars;
@@ -93,7 +96,7 @@ public class LlmDocumentReranker implements DocumentPostProcessor {
             return ranking == null ? List.of() : ranking.scores();
         }
         catch (RuntimeException e) {
-            log.warn("Not reranked, keeping the retrieval order: " + e.getMessage());
+            degradation.degraded(Stage.RERANK, e);
             return List.of();
         }
     }

@@ -1,6 +1,20 @@
 spring:
   application:
     name: procurement-assistant
+  # Version 1 is the response shape clients already use; 2 adds status and usage.
+  mvc:
+    apiversion:
+      use:
+        header: API-Version
+      supported: 1, 2
+      default: "1"
+  # The budget tables. Part of the schema already exists by other means, hence the baseline.
+  flyway:
+    baseline-on-migrate: true
+    baseline-version: 0
+  # Carries the question's cost ledger through the streamed answer.
+  reactor:
+    context-propagation: auto
   # pgvector. Compose publishes it on 5433, so it does not clash with a PostgreSQL
   # already running on your machine.
   datasource:
@@ -26,10 +40,10 @@ spring:
     openai:
       base-url: ${OPENCODE_BASE_URL:https://opencode.ai/inference/go/openai/v1}
       api-key: ${OPENCODE_API_KEY:}
-      # A long answer can take over a minute, past the client's 60s default. The SDK
-      # repeats a timed-out request, and each repeat can be billed, so allow only one.
+      # Each stage sets its own timeout (procurement.model.timeouts), and retries are the
+      # app's (client/ModelCaller), so the SDK does neither on its own.
       timeout: 5m
-      max-retries: 1
+      max-retries: 0
       chat:
         # Go rejects a chat request without a session ID and asks clients to name
         # themselves. One ID per run of the app is enough to route its requests.
@@ -40,6 +54,10 @@ spring:
         model: ${OPENCODE_MODEL:deepseek-v4.1-flash}
       embedding:
         model: ${OPENCODE_EMBEDDING_MODEL:qwen3-embedding-8b}
+        # Embeddings do not go through ModelCaller, so the SDK retries them. Not 3: that is the
+        # property's default, and Spring AI 2.1.0 then applies the common value (0) instead.
+        max-retries: 4
+        timeout: 20s
         dimensions: 1024          # the model's own size is larger; see vectorstore below
     vectorstore:
       pgvector:
@@ -47,6 +65,15 @@ spring:
         dimensions: 1024          # must match the embedding model
         index-type: HNSW
         distance-type: COSINE_DISTANCE
+    chat:
+      observations:
+        # Never record text: prompts hold questions, documents and possibly personal data.
+        log-prompt: false
+        log-completion: false
+      client:
+        observations:
+          log-prompt: false
+          log-completion: false
     # Chat and embeddings only; the other OpenAI models stay off.
     model:
       embedding: openai
@@ -55,6 +82,33 @@ spring:
         speech: none
         transcription: none
       moderation: none
+
+# Traces and metrics leave over OTLP. Compose sets OTLP_ENDPOINT to its Grafana stack.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, metrics, prometheus
+  tracing:
+    sampling:
+      probability: ${TRACE_SAMPLING:1.0}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_ENDPOINT:http://localhost:4318}/v1/traces
+  otlp:
+    metrics:
+      export:
+        url: ${OTLP_ENDPOINT:http://localhost:4318}/v1/metrics
+        step: 10s
+        enabled: ${OTLP_ENABLED:false}
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+        gen_ai.client.operation: true
+        spring.ai.advisor: true
 
 # Models a request may ask for (?model=). Anything else gets HTTP 400, so a caller
 # cannot choose a price you did not approve.
@@ -67,6 +121,30 @@ assistant:
     allowed: [deepseek-v4.1-flash, kimi-k3.1-pro, qwen3.8-flash]
 
 procurement:
+  # What may be charged to the balance in a day (UTC). Subscription quota does not count.
+  budget:
+    daily-usd: ${DAILY_BUDGET_USD:1.00}
+  model:
+    max-concurrent-calls: 16
+    # Guard, compression, filters, rewrite, expansion and rerank. They classify and reorder,
+    # and reasoning tokens made them several times slower.
+    helper-reasoning-effort: none
+    timeouts:
+      input-guard: 10s
+      compression: 20s
+      filters: 20s
+      rewrite: 20s
+      expansion: 20s
+      rerank: 30s
+      answer: 5m
+      judge: 2m
+  # A second model grades this share of real answers. 0 turns it off.
+  judge:
+    sample-rate: ${JUDGE_SAMPLE_RATE:0.05}
+    model: kimi-k3.1-pro
+  api:
+    v1-deprecation: 2026-12-25T00:00:00Z
+    v1-sunset: 2027-06-30T00:00:00Z
   tools:
     # Sends the model one search tool instead of every definition. Worth it with many tools.
     search: false

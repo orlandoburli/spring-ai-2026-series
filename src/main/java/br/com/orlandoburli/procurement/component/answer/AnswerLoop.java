@@ -5,12 +5,10 @@ import java.util.function.Function;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.client.ChatClient.ChatClientRequestSpec;
-import org.springframework.ai.chat.client.ResponseEntity;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.model.tool.ToolCallDecisions;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
-import tools.jackson.core.JacksonException;
 
 import br.com.orlandoburli.procurement.component.chat.ConversationMemory;
 import br.com.orlandoburli.procurement.exception.InvalidAnswerException;
@@ -32,7 +30,7 @@ public class AnswerLoop {
 
     private static final int MAX_ATTEMPTS = 2;
 
-    private final ModelCaller model;
+    private final AnswerRequest model;
     private final AnswerChecker checker;
     private final ToolLoopInspector inspector;
     private final PauseHandler pauses;
@@ -40,9 +38,12 @@ public class AnswerLoop {
     private final ConversationMemory memory;
     private final EarlierToolCitations earlier;
     private final OutputCheck output;
+    private final AnswerMonitor monitor;
 
-    public AnswerLoop(ModelCaller model, AnswerChecker checker, ToolLoopInspector inspector, PauseHandler pauses,
-            ToolSources toolSources, ConversationMemory memory, EarlierToolCitations earlier, OutputCheck output) {
+    public AnswerLoop(AnswerRequest model, AnswerChecker checker, ToolLoopInspector inspector, PauseHandler pauses,
+            ToolSources toolSources, ConversationMemory memory, EarlierToolCitations earlier, OutputCheck output,
+            AnswerMonitor monitor) {
+        this.monitor = monitor;
         this.model = model;
         this.checker = checker;
         this.inspector = inspector;
@@ -58,7 +59,8 @@ public class AnswerLoop {
         @Nullable String feedback = null;
         for (int attempt = 1; ; attempt++) {
             var seen = new TurnLog();
-            @Nullable Answer answer = ask(requests.apply(feedback), turn, seen);
+            ChatClientRequestSpec request = requests.apply(feedback);
+            @Nullable Answer answer = inspector.answerOf(() -> model.ask(request, turn, seen), seen);
             ChatResponse last = seen.reply();
             inspector.logToolCalls(seen);
             if (inspector.limitReached(last)) {
@@ -75,35 +77,22 @@ public class AnswerLoop {
                 answer = earlier.remove(answer, sources, seen.prompt());
                 problems = checker.problems(answer, () -> sources);
             }
-            if (answer != null && problems.isEmpty()) {
+            boolean checked = problems.isEmpty();
+            if (answer != null && checked) {
                 problems = output.problems(answer);
             }
             if (answer != null && problems.isEmpty()) {
                 Answer clean = output.clean(answer, turn.tokens());
                 memory.store(turn.sessionId(), turn.question(), seen.toolExchange(), clean.text(), turn.tokens());
+                monitor.accepted(turn.question(), seen, clean.text());
                 return new Answered(turn.sessionId(), clean);
             }
+            monitor.rejected(checked ? "output" : AnswerMonitor.reason(problems));
             if (attempt == MAX_ATTEMPTS) {
                 throw new InvalidAnswerException(problems);
             }
             feedback = "Your previous answer broke these rules: "
                 + String.join("; ", problems) + ". Answer again and fix them.";
-        }
-    }
-
-    /** Null when the reply is empty, or is not an answer because the tool loop stopped. */
-    private @Nullable Answer ask(ChatClientRequestSpec request, QuestionTurn turn, TurnLog seen) {
-        try {
-            ResponseEntity<ChatResponse, Answer> reply = model.ask(request, turn, seen);
-            inspector.logUsage(reply.response());
-            return reply.entity();
-        }
-        catch (RuntimeException e) {
-            // A paused or stopped loop has no answer to parse.
-            if (!(e instanceof JacksonException) && !inspector.stopped(seen.reply())) {
-                throw e;
-            }
-            return null;
         }
     }
 }

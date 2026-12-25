@@ -2,10 +2,10 @@ package br.com.orlandoburli.procurement.eval;
 
 import br.com.orlandoburli.procurement.eval.check.HardChecks;
 import br.com.orlandoburli.procurement.eval.check.SoftChecks;
-import br.com.orlandoburli.procurement.eval.judge.AnswerJudge;
+import br.com.orlandoburli.procurement.component.judge.AnswerJudge;
 import br.com.orlandoburli.procurement.eval.judge.JudgeEvidence;
 import br.com.orlandoburli.procurement.eval.model.EvalCase;
-import br.com.orlandoburli.procurement.eval.model.JudgeVerdict;
+import br.com.orlandoburli.procurement.model.judge.JudgeVerdict;
 import br.com.orlandoburli.procurement.eval.model.Observation;
 import br.com.orlandoburli.procurement.eval.model.RunResult;
 import br.com.orlandoburli.procurement.eval.run.CaseRunner;

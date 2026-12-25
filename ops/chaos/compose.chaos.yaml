@@ -1,0 +1,22 @@
+# make chaos: the app against a stub provider that fails on purpose. No API key, no cost.
+services:
+  app:
+    environment:
+      OPENCODE_API_KEY: chaos
+      OPENCODE_BASE_URL: http://chaos-stub:8089/v1
+      PROCUREMENT_MODEL_TIMEOUTS_ANSWER: 10s
+      PROCUREMENT_MODEL_TIMEOUTS_RERANK: 5s
+      JUDGE_SAMPLE_RATE: "0"
+    depends_on:
+      chaos-stub:
+        condition: service_started
+
+  chaos-stub:
+    image: eclipse-temurin:25-jdk
+    command: ["java", "/stub/ChaosStub.java"]
+    environment:
+      CHAOS_429: ${CHAOS_429:-15}    # percent of calls
+      CHAOS_503: ${CHAOS_503:-10}
+      CHAOS_HANG: ${CHAOS_HANG:-3}
+    volumes:
+      - ./ops/chaos:/stub:ro

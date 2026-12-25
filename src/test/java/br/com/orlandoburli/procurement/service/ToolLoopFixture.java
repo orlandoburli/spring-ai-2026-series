@@ -25,7 +25,7 @@ import br.com.orlandoburli.procurement.component.answer.DocumentSources;
 import br.com.orlandoburli.procurement.component.chat.ConversationMemory;
 import br.com.orlandoburli.procurement.component.chat.SessionLock;
 import br.com.orlandoburli.procurement.config.ModelProperties;
-import br.com.orlandoburli.procurement.controller.AnswerController;
+import br.com.orlandoburli.procurement.controller.AskController;
 import br.com.orlandoburli.procurement.tool.ToolsFixture;
 
 /** The application around a scripted model: no database, no API key. */
@@ -46,7 +46,7 @@ final class ToolLoopFixture {
         ToolCallingManager manager = ToolCallingManager.builder().build();
         DecisionService decisions = AnswerServices.decisions(client(model, manager, false), new SessionLock(), pending,
                 manager, ToolsFixture.refresh(scheduled), loop());
-        return WebFixture.mvc(new AnswerController(service(model, manager), decisions,
+        return WebFixture.mvc(new AskController(new AskService(service(model, manager), decisions, Meters.open()),
                 new ModelProperties("m", Set.of())));
     }
 

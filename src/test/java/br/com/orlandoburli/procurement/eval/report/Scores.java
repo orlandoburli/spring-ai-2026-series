@@ -1,6 +1,6 @@
 package br.com.orlandoburli.procurement.eval.report;
 
-import br.com.orlandoburli.procurement.eval.model.JudgeVerdict;
+import br.com.orlandoburli.procurement.model.judge.JudgeVerdict;
 import br.com.orlandoburli.procurement.eval.model.Metrics;
 import br.com.orlandoburli.procurement.eval.model.RunResult;
 import java.util.List;

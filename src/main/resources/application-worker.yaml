@@ -1,5 +1,7 @@
 # The worker is a batch job: no web server, exit when done.
 spring:
+  flyway:
+    enabled: false
   main:
     web-application-type: none
   # No database here, so no conversation memory either.

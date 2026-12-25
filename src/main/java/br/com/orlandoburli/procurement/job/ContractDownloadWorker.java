@@ -1,5 +1,7 @@
 package br.com.orlandoburli.procurement.job;
 
+import java.nio.file.Files;
+import br.com.orlandoburli.procurement.component.job.JobMetrics;
 import java.nio.file.Path;
 import java.time.LocalDate;
 
@@ -26,7 +28,10 @@ public class ContractDownloadWorker implements ApplicationRunner {
     private final DayDownloader downloader;
     private final PncpProperties props;
 
-    public ContractDownloadWorker(DayDownloader downloader, PncpProperties props) {
+    private final JobMetrics metrics;
+
+    public ContractDownloadWorker(DayDownloader downloader, PncpProperties props, JobMetrics metrics) {
+        this.metrics = metrics;
         this.downloader = downloader;
         this.props = props;
     }
@@ -46,9 +51,18 @@ public class ContractDownloadWorker implements ApplicationRunner {
                         ? " (agency " + props.agencyCnpj() + ")" : ""));
 
         long total = 0;
+        long skipped = from.datesUntil(to.plusDays(1))
+            .filter(day -> Files.exists(dir.resolve(day + ".ndjson")))
+            .count();
         for (LocalDate day = from; !day.isAfter(to); day = day.plusDays(1)) {
             total += downloader.download(day, dir);
         }
         log.info("Done: %d contracts written".formatted(total));
+        metrics.contractsFetched(total);
+        // A day that already has a file counts as zero, so only a first download is checked.
+        if (skipped == 0) {
+            metrics.requireContracts(total, from, to);
+        }
+        metrics.succeeded("contracts");
     }
 }

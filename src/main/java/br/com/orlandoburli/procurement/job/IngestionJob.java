@@ -1,5 +1,6 @@
 package br.com.orlandoburli.procurement.job;
 
+import br.com.orlandoburli.procurement.component.job.JobMetrics;
 import java.io.IOException;
 
 import org.springframework.boot.ApplicationArguments;
@@ -20,7 +21,11 @@ public class IngestionJob implements ApplicationRunner {
     private final ContractIngestion contracts;
     private final IngestProperties props;
 
-    public IngestionJob(NormIngestion norms, ContractIngestion contracts, IngestProperties props) {
+    private final JobMetrics metrics;
+
+    public IngestionJob(NormIngestion norms, ContractIngestion contracts, IngestProperties props,
+            JobMetrics metrics) {
+        this.metrics = metrics;
         this.norms = norms;
         this.contracts = contracts;
         this.props = props;
@@ -33,7 +38,8 @@ public class IngestionJob implements ApplicationRunner {
             return;
         }
         // The norms first: they are small, and a week of contracts takes a while.
-        norms.ingest();
+        metrics.articlesEmbedded(norms.ingest());
         contracts.ingest();
+        metrics.succeeded("ingest");
     }
 }

@@ -26,7 +26,7 @@ class FollowUpCompressionTests {
     private final FollowUpCompression compression = new FollowUpCompression(query -> {
         calls.add(query);
         return query.mutate().text("What is the waiver limit for public works?").build();
-    });
+    }, Degradations.none());
 
     @Test
     void leavesAFirstQuestionAlone() {
@@ -60,7 +60,7 @@ class FollowUpCompressionTests {
     void keepsTheQuestionWhenTheModelFails() {
         QueryTransformer failing = new FollowUpCompression(query -> {
             throw new IllegalStateException("no balance");
-        });
+        }, Degradations.none());
         Query query = Query.builder()
             .text("E para obras?")
             .history(new UserMessage("q"), new AssistantMessage("a"), new UserMessage("E para obras?"))

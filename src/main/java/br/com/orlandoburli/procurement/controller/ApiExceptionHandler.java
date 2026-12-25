@@ -1,5 +1,8 @@
 package br.com.orlandoburli.procurement.controller;
 
+import br.com.orlandoburli.procurement.service.BudgetExceededException;
+import br.com.orlandoburli.procurement.client.ModelUnavailableException;
+import com.openai.errors.OpenAIException;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -32,6 +35,23 @@ public class ApiExceptionHandler {
     @ExceptionHandler({ ToolLimitException.class, InvalidAnswerException.class })
     public ProblemDetail badGateway(RuntimeException e) {
         return problem(HttpStatus.BAD_GATEWAY, e);
+    }
+
+    @ExceptionHandler
+    public ProblemDetail overBudget(BudgetExceededException e) {
+        return problem(HttpStatus.TOO_MANY_REQUESTS, e);
+    }
+
+    @ExceptionHandler
+    public ProblemDetail providerDown(ModelUnavailableException e) {
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, e);
+    }
+
+    /** A provider failure with nothing to degrade to, such as the search's embedding. */
+    @ExceptionHandler
+    public ProblemDetail providerFailed(OpenAIException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
+                "The model provider is unavailable. Try again shortly.");
     }
 
     private static ProblemDetail problem(HttpStatus status, RuntimeException e) {

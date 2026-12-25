@@ -1,5 +1,7 @@
 package br.com.orlandoburli.procurement.component.guard;
 
+import br.com.orlandoburli.procurement.model.cost.Stage;
+import br.com.orlandoburli.procurement.component.rag.DegradationPolicy;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.jspecify.annotations.Nullable;
@@ -27,9 +29,11 @@ public class LlmQuestionClassifier implements QuestionClassifier {
         reason: at most ten words, without quoting the message.""";
 
     private final ChatClient chat;
+    private final DegradationPolicy degradation;
 
-    public LlmQuestionClassifier(ChatClient chat) {
+    public LlmQuestionClassifier(ChatClient chat, DegradationPolicy degradation) {
         this.chat = chat;
+        this.degradation = degradation;
     }
 
     @Override
@@ -54,7 +58,7 @@ public class LlmQuestionClassifier implements QuestionClassifier {
             return verdict == null ? allow("no verdict") : verdict;
         }
         catch (RuntimeException e) {
-            log.warn("Question not classified: " + e.getClass().getSimpleName());
+            degradation.degraded(Stage.INPUT_GUARD, e);
             return allow("classifier failed");
         }
     }

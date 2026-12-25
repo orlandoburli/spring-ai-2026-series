@@ -1,5 +1,6 @@
 package br.com.orlandoburli.procurement.service;
 
+import io.micrometer.observation.ObservationRegistry;
 import br.com.orlandoburli.procurement.component.answer.OutputCheck;
 import br.com.orlandoburli.procurement.component.guard.GuardedTools;
 import br.com.orlandoburli.procurement.component.guard.Guardrails;
@@ -15,10 +16,11 @@ import org.springframework.ai.model.tool.ToolCallingManager;
 
 import br.com.orlandoburli.procurement.component.answer.AnswerChecker;
 import br.com.orlandoburli.procurement.component.answer.AnswerLoop;
+import br.com.orlandoburli.procurement.component.answer.AnswerMonitor;
 import br.com.orlandoburli.procurement.component.answer.CitationMatcher;
 import br.com.orlandoburli.procurement.component.answer.DocumentSources;
 import br.com.orlandoburli.procurement.component.answer.EarlierToolCitations;
-import br.com.orlandoburli.procurement.component.answer.ModelCaller;
+import br.com.orlandoburli.procurement.component.answer.AnswerRequest;
 import br.com.orlandoburli.procurement.component.answer.PauseHandler;
 import br.com.orlandoburli.procurement.component.answer.PausedCallExecutor;
 import br.com.orlandoburli.procurement.component.answer.ToolLoopInspector;
@@ -41,17 +43,17 @@ final class AnswerServices {
 
     static final InputGuard OPEN = new InputGuard(GUARDS);
 
-    static final OutputCheck OUTPUT = new OutputCheck(GUARDS);
+    static final OutputCheck OUTPUT = new OutputCheck(GUARDS, ObservationRegistry.NOOP);
 
     private AnswerServices() {
     }
 
     static AnswerLoop loop(ConversationMemory memory, Validator validator, PendingToolCalls pending,
             RefreshTools refresh) {
-        return new AnswerLoop(new ModelCaller(memory, refresh, new GuardedTools(GUARDS)),
+        return new AnswerLoop(new AnswerRequest(memory, refresh, new GuardedTools(GUARDS)),
                 new AnswerChecker(validator, new CitationMatcher()), new ToolLoopInspector(),
                 new PauseHandler(pending, VAULT), new ToolSources(), memory,
-                new EarlierToolCitations(new CitationMatcher(), new ToolSources()), OUTPUT);
+                new EarlierToolCitations(new CitationMatcher(), new ToolSources()), OUTPUT, mock(AnswerMonitor.class));
     }
 
     /** A service for tests that never pause on a tool call. */

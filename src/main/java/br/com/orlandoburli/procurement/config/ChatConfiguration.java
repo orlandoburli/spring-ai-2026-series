@@ -1,5 +1,7 @@
 package br.com.orlandoburli.procurement.config;
 
+import br.com.orlandoburli.procurement.model.cost.Stage;
+import br.com.orlandoburli.procurement.client.ModelCallAdvisors;
 import java.time.Clock;
 import java.time.ZoneId;
 import java.util.List;
@@ -33,17 +35,19 @@ public class ChatConfiguration {
     @Primary
     public ChatClient chatClient(ChatClient.Builder builder, RetrievalAugmentationAdvisor retrieval, List<ContractTool> tools,
             ToolCallingManager toolCalls, GuardedTools guarded,
-            @Value("${procurement.tools.search:false}") boolean toolSearch) {
+            @Value("${procurement.tools.search:false}") boolean toolSearch, ModelCallAdvisors calls) {
         builder.defaultSystem(SystemPrompt.TEXT)
-            .defaultAdvisors(new TodayAdvisor(Clock.system(ZoneId.of("America/Sao_Paulo"))), retrieval)
+            .defaultAdvisors(new TodayAdvisor(Clock.system(ZoneId.of("America/Sao_Paulo"))), retrieval,
+                    calls.at(Stage.ANSWER))
             .defaultTools((Object[]) guarded.wrap(tools.toArray()));
         return withToolSearch(builder, toolCalls, toolSearch).build();
     }
 
     @Bean
     public ChatClient resumeChatClient(ChatClient.Builder builder, List<ContractTool> tools, ToolCallingManager toolCalls,
-            GuardedTools guarded, @Value("${procurement.tools.search:false}") boolean toolSearch) {
-        builder.defaultTools((Object[]) guarded.wrap(tools.toArray()));
+            GuardedTools guarded, @Value("${procurement.tools.search:false}") boolean toolSearch,
+            ModelCallAdvisors calls) {
+        builder.defaultAdvisors(calls.at(Stage.ANSWER)).defaultTools((Object[]) guarded.wrap(tools.toArray()));
         return withToolSearch(builder, toolCalls, toolSearch).build();
     }
 

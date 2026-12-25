@@ -55,10 +55,10 @@ class RetrievalComparison {
         List<ComparisonQuestion> questions = ComparisonQuestions.load();
         var runner = new ComparisonRunner(questions);
         ChatClient.Builder helper = QueryStages.helper(ChatClient.builder(calls.recording(model)));
-        var filters = new FilterExtractor(helper.clone(), norms);
+        var filters = new FilterExtractor(helper.clone(), norms, Degradations.none());
         var rewriter = QueryStages.rewriter(helper);
         var expander = QueryStages.expander(helper);
-        var reranker = new LlmDocumentReranker(helper.clone(), properties.topK(), properties.rerankChars());
+        var reranker = new LlmDocumentReranker(helper.clone(), properties.topK(), properties.rerankChars(), Degradations.none());
         DocumentPostProcessor first = (query, documents) -> documents.stream().limit(properties.topK()).toList();
         DocumentRetriever vector = VectorStoreDocumentRetriever.builder()
             .vectorStore(vectorStore)

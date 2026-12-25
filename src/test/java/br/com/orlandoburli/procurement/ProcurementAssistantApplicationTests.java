@@ -11,6 +11,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
  * database connection, so the test needs no network, no OpenCode key and no PostgreSQL.
  */
 @SpringBootTest(properties = {
+        "spring.flyway.enabled=false",
     "spring.ai.openai.api-key=test",
     "spring.ai.vectorstore.type=none",
     "procurement.retrieval.full-text-schema=false",

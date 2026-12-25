@@ -1,9 +1,8 @@
-package br.com.orlandoburli.procurement.eval.judge;
+package br.com.orlandoburli.procurement.component.judge;
 
-import br.com.orlandoburli.procurement.eval.model.JudgeVerdict;
+import br.com.orlandoburli.procurement.model.judge.JudgeVerdict;
 import java.util.Map;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.evaluation.EvaluationRequest;
 import org.springframework.ai.evaluation.EvaluationResponse;
@@ -32,8 +31,8 @@ public final class AnswerJudge implements Evaluator {
     private final ChatClient chat;
     private final String model;
 
-    public AnswerJudge(ChatModel chatModel, String model) {
-        this.chat = ChatClient.create(chatModel);
+    public AnswerJudge(ChatClient chat, String model) {
+        this.chat = chat;
         this.model = model;
     }
 

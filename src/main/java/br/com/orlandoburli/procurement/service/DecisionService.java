@@ -47,6 +47,10 @@ public class DecisionService {
         this.vault = vault;
     }
 
+    public String sessionOf(String id) {
+        return pending.find(id).orElseThrow(PendingNotFoundException::new).sessionId();
+    }
+
     public AnswerOutcome decide(String id, List<Decision> decisions) {
         PendingCalls found = pending.find(id).orElseThrow(PendingNotFoundException::new);
         try (SessionLease lease = locks.acquire(found.sessionId())) {

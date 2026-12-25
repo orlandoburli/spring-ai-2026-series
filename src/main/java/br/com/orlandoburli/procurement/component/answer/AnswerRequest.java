@@ -23,7 +23,7 @@ import br.com.orlandoburli.procurement.tool.RefreshTools;
 /** One call to the model for a structured answer, with its advisors. */
 @Component
 @Profile("!worker")
-public class ModelCaller {
+public class AnswerRequest {
 
     private final ConversationMemory memory;
     private final ToolCallback[] refresh;
@@ -35,7 +35,7 @@ public class ModelCaller {
         .maxRepeatAttempts(1)
         .build();
 
-    public ModelCaller(ConversationMemory memory, RefreshTools refresh, GuardedTools guarded) {
+    public AnswerRequest(ConversationMemory memory, RefreshTools refresh, GuardedTools guarded) {
         this.memory = memory;
         this.refresh = guarded.wrap(refresh);
     }

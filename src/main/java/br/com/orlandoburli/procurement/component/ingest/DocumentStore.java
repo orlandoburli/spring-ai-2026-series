@@ -45,13 +45,14 @@ public class DocumentStore {
         files.createTable();
     }
 
-    public void store(Path file, String fingerprint, DocumentReading reading, Runnable beforeStoring)
+    /** The number of documents embedded: none when the file has not changed. */
+    public int store(Path file, String fingerprint, DocumentReading reading, Runnable beforeStoring)
             throws IOException {
         String path = props.dataDir().relativize(file).toString();
         String embedded = fingerprint + ":" + embeddingModel;
         if (files.isIngested(path, embedded)) {
             log.info("skipped " + path + " (unchanged)");
-            return;
+            return 0;
         }
         List<Document> documents = reading.read(file);
         beforeStoring.run();
@@ -66,5 +67,6 @@ public class DocumentStore {
         // Recorded only after every document was stored: a failed file runs again.
         files.record(path, embedded, documents.size());
         log.info("ingested " + path + ": " + documents.size() + " documents");
+        return documents.size();
     }
 }

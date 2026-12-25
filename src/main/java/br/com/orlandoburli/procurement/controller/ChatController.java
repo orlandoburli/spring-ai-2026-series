@@ -1,5 +1,6 @@
 package br.com.orlandoburli.procurement.controller;
 
+import br.com.orlandoburli.procurement.service.QuestionMeter;
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.jspecify.annotations.Nullable;
@@ -22,8 +23,10 @@ public class ChatController {
 
     private final ChatStreamService stream;
     private final ModelProperties models;
+    private final QuestionMeter meter;
 
-    public ChatController(ChatStreamService stream, ModelProperties models) {
+    public ChatController(ChatStreamService stream, ModelProperties models, QuestionMeter meter) {
+        this.meter = meter;
         this.stream = stream;
         this.models = models;
     }
@@ -33,6 +36,7 @@ public class ChatController {
             @RequestHeader(name = SessionIds.HEADER, required = false) @Nullable String session,
             HttpServletResponse response) {
         String resolved = models.resolve(model);
-        return stream.stream(q, resolved, SessionHeader.resolve(session, response));
+        String sessionId = SessionHeader.resolve(session, response);
+        return meter.measure(sessionId, stream.stream(q, resolved, sessionId));
     }
 }

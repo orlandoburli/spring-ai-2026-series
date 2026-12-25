@@ -14,6 +14,11 @@ services:
       OPENCODE_BASE_URL: ${OPENCODE_BASE_URL:-https://opencode.ai/inference/go/openai/v1}
       OPENCODE_EMBEDDING_MODEL: ${OPENCODE_EMBEDDING_MODEL:-qwen3-embedding-8b}
       DB_URL: jdbc:postgresql://postgres:5432/procurement
+      # Traces and metrics go to the Grafana stack below.
+      OTLP_ENDPOINT: http://lgtm:4318
+      OTLP_ENABLED: "true"
+      DAILY_BUDGET_USD: ${DAILY_BUDGET_USD:-1.00}
+      JUDGE_SAMPLE_RATE: ${JUDGE_SAMPLE_RATE:-0.05}
     depends_on:
       postgres:
         condition: service_healthy
@@ -41,6 +46,21 @@ services:
       timeout: 3s
       retries: 30
 
+  # OpenTelemetry collector, Prometheus, Tempo, Loki and Grafana in one container.
+  # For your machine, not for production. Grafana: http://localhost:3000
+  lgtm:
+    image: grafana/otel-lgtm:0.44.0
+    ports:
+      - "127.0.0.1:3000:3000"   # Grafana
+      - "127.0.0.1:9090:9090"   # Prometheus
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+    volumes:
+      - ./ops/grafana/provisioning/datasources/procurement.yaml:/otel-lgtm/grafana/conf/provisioning/datasources/procurement.yaml:ro
+      - ./ops/grafana/provisioning/dashboards/procurement.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/procurement.yaml:ro
+      - ./ops/grafana/provisioning/alerting/procurement.yaml:/otel-lgtm/grafana/conf/provisioning/alerting/procurement.yaml:ro
+      - ./ops/grafana/dashboards:/otel-lgtm/procurement-dashboards:ro
+
   # One-shot job: embeds the downloaded contracts and the law into pgvector.
   # Not started by "docker compose up"; run it with: make ingest
   ingest:
@@ -54,6 +74,8 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/procurement
       INGEST_DATA_DIR: /data
       INGEST_BACKFILL: ${INGEST_BACKFILL:-false}
+      OTLP_ENDPOINT: http://lgtm:4318
+      OTLP_ENABLED: "true"
     volumes:
       - ./data:/data:ro
     depends_on:
@@ -75,6 +97,8 @@ services:
       PNCP_TO: ${PNCP_TO:-}
       PNCP_AGENCY_CNPJ: ${PNCP_AGENCY_CNPJ:-}
       PNCP_OUTPUT_DIR: /data/pncp
+      OTLP_ENDPOINT: http://lgtm:4318
+      OTLP_ENABLED: "true"
     volumes:
       - ./data:/data
     restart: "no"

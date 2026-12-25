@@ -1,6 +1,7 @@
 package br.com.orlandoburli.procurement.eval;
 
-import br.com.orlandoburli.procurement.eval.judge.AnswerJudge;
+import org.springframework.ai.chat.client.ChatClient;
+import br.com.orlandoburli.procurement.component.judge.AnswerJudge;
 import br.com.orlandoburli.procurement.eval.judge.JudgeLabel;
 import br.com.orlandoburli.procurement.eval.judge.JudgeLabels;
 import java.util.List;
@@ -22,7 +23,7 @@ class JudgeCheck extends EvalContext {
 
     @Test
     void agreement() throws Exception {
-        var judge = new AnswerJudge(model, judgeModel());
+        var judge = new AnswerJudge(ChatClient.create(model), judgeModel());
         List<JudgeLabel> labels = JudgeLabels.load();
         long agreed = labels.stream().filter(label -> agrees(judge, label)).count();
         System.out.println("Judge " + judgeModel() + " agrees with " + agreed + " of " + labels.size() + " labels");

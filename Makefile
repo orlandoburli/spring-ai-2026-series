@@ -16,6 +16,7 @@ Q            ?=                         ## Question for `make ask` / `make ask-j
 MODEL        ?=                         ## Model for one question, from the allowed list (empty: the default)
 ID           ?=                         ## Pending id of a paused question, for `make approve` and `make deny`
 MSG          ?=                         ## Why a call is denied; the model reads it
+MINUTES      ?= 5                        ## How long `make demo-traffic` asks questions
 FROM         ?=                         ## First publication date for `make contracts` (yyyy-MM-dd; default: 7 days before TO)
 TO           ?=                         ## Last publication date for `make contracts` (yyyy-MM-dd; default: yesterday)
 CNPJ         ?=                         ## Only contracts of this agency (14-digit CNPJ) for `make contracts`
@@ -30,6 +31,7 @@ override Q            := $(strip $(Q))
 override MODEL        := $(strip $(MODEL))
 override ID           := $(strip $(ID))
 override FROM         := $(strip $(FROM))
+override MINUTES      := $(strip $(MINUTES))
 override TO           := $(strip $(TO))
 override CNPJ         := $(strip $(CNPJ))
 override DB_PORT      := $(strip $(DB_PORT))
@@ -95,17 +97,17 @@ help: ## Show this help
 .PHONY: start stop restart status logs clean
 start: env key ## Check the OpenCode key, build and start the app, wait until ready
 	@echo "Building and starting the app (first run takes a few minutes)..."
-	@$(COMPOSE) up --build -d app
+	@$(COMPOSE) up --build -d app lgtm
 	@printf "Waiting for $(BASE_URL) "
 	@for i in $$(seq 1 120); do \
 	  code=$$(curl -s -o /dev/null -w '%{http_code}' $(BASE_URL)/ || true); \
-	  if [ "$$code" != "000" ]; then printf "\nReady. Try: make ask Q=\"What are the types of public tender?\"\n"; exit 0; fi; \
+	  if [ "$$code" != "000" ]; then printf "\nReady. Try: make ask Q=\"What are the types of public tender?\"\nGrafana: http://localhost:3000   Prometheus: http://localhost:9090\n"; exit 0; fi; \
 	  printf "."; sleep 5; \
 	done; \
 	printf "\nThe app did not start in time. See: make logs\n" >&2; exit 1
 
 stop: ## Stop the stack
-	@$(COMPOSE) --profile worker --profile ingest down
+	@$(COMPOSE) --profile worker --profile ingest down --remove-orphans
 
 restart: stop start ## Stop, rebuild and start again
 
@@ -126,7 +128,7 @@ SESSION_HEADER = -H "X-Session-Id: $$(cat .session 2>/dev/null)" -D .session.hea
 SAVE_SESSION   = id=$$(sed -n 's/^[Xx]-[Ss]ession-[Ii]d: *//p' .session.headers 2>/dev/null | tr -d '\r'); \
                  if [ -n "$$id" ]; then echo "$$id" > .session; fi; rm -f .session.headers
 
-.PHONY: ask ask-json new-session approve deny send-decision
+.PHONY: ask ask-json ask-v2 new-session approve deny send-decision
 ask: ## Stream an answer: make ask Q="your question"
 	@test -n "$(Q)" || { echo 'Usage: make ask Q="your question"' >&2; exit 2; }
 	@curl -sN -G "$(BASE_URL)/chat" $(SESSION_HEADER) --data-urlencode "q=$(Q)" $(if $(MODEL),--data-urlencode "model=$(MODEL)") | awk '/^\{/ { print } /^data:/ { sub(/^data: ?/, ""); if (n++) printf "\n"; printf "%s", $$0; fflush(); next } { n = 0 }'; echo; \
@@ -135,6 +137,12 @@ ask: ## Stream an answer: make ask Q="your question"
 ask-json: ## Get a structured JSON answer: make ask-json Q="your question"
 	@test -n "$(Q)" || { echo 'Usage: make ask-json Q="your question"' >&2; exit 2; }
 	@curl -s -G "$(BASE_URL)/answer" $(SESSION_HEADER) --data-urlencode "q=$(Q)" $(if $(MODEL),--data-urlencode "model=$(MODEL)") -o .answer.json -w '%{stderr}HTTP %{http_code}\n'; \
+	cat .answer.json; echo; \
+	$(SAVE_SESSION)
+
+ask-v2: ## The same in API version 2, with status, refusal and usage: make ask-v2 Q="..."
+	@test -n "$(Q)" || { echo 'Usage: make ask-v2 Q="your question"' >&2; exit 2; }
+	@curl -s -G "$(BASE_URL)/answer" -H 'API-Version: 2' $(SESSION_HEADER) --data-urlencode "q=$(Q)" $(if $(MODEL),--data-urlencode "model=$(MODEL)") -o .answer.json -w '%{stderr}HTTP %{http_code}\n'; \
 	cat .answer.json; echo; \
 	$(SAVE_SESSION)
 
@@ -160,6 +168,21 @@ send-decision:
 new-session: ## Start a new conversation
 	@rm -f .session
 	@echo "The next question starts a new conversation."
+
+##@ Production (part 9)
+.PHONY: dashboard demo-traffic chaos screenshots
+dashboard: ## Open Grafana (dashboards in the Procurement assistant folder)
+	@echo "http://localhost:3000"; open http://localhost:3000 2>/dev/null || xdg-open http://localhost:3000 2>/dev/null || true
+
+demo-traffic: ## Ask the evaluation questions for MINUTES minutes (paid model calls)
+	@ops/scripts/demo-traffic.sh "$(MINUTES)" "$(BASE_URL)"
+
+chaos: ## Restart the app against a stub provider that fails on purpose; no key, no cost
+	@$(COMPOSE) -f compose.yaml -f ops/chaos/compose.chaos.yaml up --build -d app lgtm chaos-stub
+	@echo "The app now talks to the stub. Send traffic with make demo-traffic; undo with make start."
+
+screenshots: ## Save the dashboards and a trace to docs/images/part-09 (needs Chrome)
+	@ops/scripts/screenshots.sh
 
 ##@ PNCP data
 .PHONY: contracts contracts-local
