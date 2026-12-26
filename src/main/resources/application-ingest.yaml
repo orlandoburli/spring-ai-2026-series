@@ -2,3 +2,7 @@
 spring:
   main:
     web-application-type: none
+  ai:
+    mcp:
+      server:
+        enabled: false

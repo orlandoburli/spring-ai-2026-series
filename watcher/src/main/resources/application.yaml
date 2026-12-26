@@ -1,0 +1,87 @@
+server:
+  port: 8090
+
+spring:
+  application:
+    name: watcher
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/procurement}
+    username: ${DB_USER:procurement}
+    password: ${DB_PASSWORD:procurement}
+  flyway:
+    default-schema: watcher
+    create-schemas: true
+  security:
+    oauth2:
+      # Tasks arrive with tokens from this server.
+      resourceserver:
+        jwt:
+          issuer-uri: ${AUTH_ISSUER:http://localhost:9000}
+          jwk-set-uri: ${AUTH_JWKS_URI:http://localhost:9000/oauth2/jwks}
+      # And the watcher's own token, to call the assistant's tools.
+      client:
+        registration:
+          assistant:
+            client-id: watcher
+            client-secret: ${WATCHER_CLIENT_SECRET:}
+            authorization-grant-type: client_credentials
+            scope: procurement.read
+            provider: auth
+        provider:
+          auth:
+            token-uri: ${AUTH_TOKEN_URI:http://localhost:9000/oauth2/token}
+  ai:
+    mcp:
+      client:
+        enabled: false          # client/AssistantClient opens one connection per task
+    openai:
+      base-url: ${OPENCODE_BASE_URL:https://opencode.ai/inference/go/openai/v1}
+      api-key: ${OPENCODE_API_KEY:}
+      timeout: 60s
+      max-retries: 2
+      chat:
+        custom-headers:
+          x-opencode-session: ${random.uuid}
+          User-Agent: spring-ai-app/1.0
+        model: ${OPENCODE_MODEL:deepseek-v4.1-flash}
+    chat:
+      observations:
+        log-prompt: false
+
+watcher:
+  assistant-url: ${ASSISTANT_URL:http://localhost:8080}
+  public-url: ${WATCHER_PUBLIC_URL:http://localhost:8090}
+  auth-server-url: ${AUTH_ISSUER:http://localhost:9000}
+  schedule: ${WATCHER_SCHEDULE:0 0 6 * * *}
+  # Agencies the daily run reviews, by CNPJ or name.
+  sweep-agencies: ${WATCHER_AGENCIES:}
+  window-days: 30
+  rules:
+    category-multiple: 5        # times the average of the other contracts in the category
+    min-category-contracts: 5
+    supplier-share: 0.5         # of the value signed in the period
+    min-supplier-contracts: 2
+    max-flags: 5
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  tracing:
+    sampling:
+      probability: ${TRACE_SAMPLING:1.0}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_ENDPOINT:http://localhost:4318}/v1/traces
+  otlp:
+    metrics:
+      export:
+        url: ${OTLP_ENDPOINT:http://localhost:4318}/v1/metrics
+        step: 10s
+        enabled: ${OTLP_ENABLED:false}

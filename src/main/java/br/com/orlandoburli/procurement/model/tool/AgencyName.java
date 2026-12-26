@@ -10,11 +10,14 @@ import java.util.regex.Pattern;
 
 import org.jspecify.annotations.Nullable;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 /**
  * The words of an agency's name that tell it from another.
  *
  * @param cityHall a city hall is registered as "MUNICIPIO DE X" or "PREFEITURA MUNICIPAL DE X"
  */
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public record AgencyName(List<String> words, boolean cityHall) {
 
     private static final Set<String> FILLER = Set.of("de", "do", "da", "dos", "das", "e", "municipal", "of", "the");

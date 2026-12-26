@@ -20,8 +20,8 @@ public class CostLedger {
         ContextRegistry.getInstance().registerThreadLocalAccessor(KEY, CURRENT);
     }
 
-    public QuestionLedger open(String sessionId) {
-        var ledger = new QuestionLedger(sessionId);
+    public QuestionLedger open(String sessionId, String clientId) {
+        var ledger = new QuestionLedger(sessionId, clientId);
         CURRENT.set(ledger);
         return ledger;
     }

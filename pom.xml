@@ -24,6 +24,10 @@
         <nullaway.version>0.14.4</nullaway.version>
         <jsoup.version>1.24.1</jsoup.version>
         <pdfbox.version>3.0.8</pdfbox.version>
+        <!-- Part 10: community and incubating projects, pinned. -->
+        <mcp-security.version>0.1.15</mcp-security.version>
+        <spring-ai-agent.version>0.8.1</spring-ai-agent.version>
+        <bucket4j.version>8.24.0</bucket4j.version>
     </properties>
 
     <dependencyManagement>
@@ -112,6 +116,41 @@
             <version>${pdfbox.version}</version>
         </dependency>
 
+        <!-- Part 10: the tools over MCP, tokens, the per-client limit and the watcher over A2A. -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-mcp-server-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+        </dependency>
+        <!-- The app is also a client: it calls the watcher with its own token. -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-oauth2-client</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springaicommunity</groupId>
+            <artifactId>mcp-server-security</artifactId>
+            <version>${mcp-security.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.bucket4j</groupId>
+            <artifactId>bucket4j_jdk17-postgresql</artifactId>
+            <version>${bucket4j.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.experimental.ai</groupId>
+            <artifactId>spring-ai-agent-a2a-client</artifactId>
+            <version>${spring-ai-agent.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>

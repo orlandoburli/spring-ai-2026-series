@@ -31,4 +31,5 @@ if [ ! -x "$MVN" ]; then
   rm -f "$TMP"
 fi
 
-exec "$MVN" -f "$BASEDIR/pom.xml" "$@"
+# MAVEN_PROJECT picks another module, e.g. auth-server/pom.xml.
+exec "$MVN" -f "${MAVEN_PROJECT:-$BASEDIR/pom.xml}" "$@"

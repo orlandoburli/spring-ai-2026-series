@@ -5,9 +5,9 @@ import org.jspecify.annotations.Nullable;
 import br.com.orlandoburli.procurement.model.tool.ToolError;
 
 /** The row limit of the listing tools. */
-final class ToolLimits {
+public final class ToolLimits {
 
-    static final int MAX_ROWS = 10;
+    public static final int MAX_ROWS = 10;
 
     private ToolLimits() {
     }

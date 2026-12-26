@@ -18,16 +18,22 @@ import br.com.orlandoburli.procurement.model.cost.Stage;
 public class QuestionLedger {
 
     private final String sessionId;
+    private final String clientId;
     private final long started = System.nanoTime();
     private final List<CallCost> calls = new CopyOnWriteArrayList<>();
     private final Set<Stage> degraded = ConcurrentHashMap.newKeySet();
 
-    public QuestionLedger(String sessionId) {
+    public QuestionLedger(String sessionId, String clientId) {
         this.sessionId = sessionId;
+        this.clientId = clientId;
     }
 
     public String sessionId() {
         return sessionId;
+    }
+
+    public String clientId() {
+        return clientId;
     }
 
     public void add(CallCost call) {

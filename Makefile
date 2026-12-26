@@ -95,9 +95,9 @@ help: ## Show this help
 
 ##@ Run the stack
 .PHONY: start stop restart status logs clean
-start: env key ## Check the OpenCode key, build and start the app, wait until ready
+start: env key secrets ## Check the OpenCode key, build and start the app, wait until ready
 	@echo "Building and starting the app (first run takes a few minutes)..."
-	@$(COMPOSE) up --build -d app lgtm
+	@$(COMPOSE) up --build -d auth-server app watcher lgtm
 	@printf "Waiting for $(BASE_URL) "
 	@for i in $$(seq 1 120); do \
 	  code=$$(curl -s -o /dev/null -w '%{http_code}' $(BASE_URL)/ || true); \
@@ -123,26 +123,33 @@ clean: ## Stop the stack, delete the vector database and the Maven build output
 	@echo "Removed containers, the vector database and target/. Downloads in data/ were kept."
 
 ##@ Ask the assistant
+# A fresh token of the "cli" client for each call.
+AUTH = -H "Authorization: Bearer $$(ops/scripts/token.sh)"
+
 # The conversation id is kept in .session, so each question follows the last one.
 SESSION_HEADER = -H "X-Session-Id: $$(cat .session 2>/dev/null)" -D .session.headers
 SAVE_SESSION   = id=$$(sed -n 's/^[Xx]-[Ss]ession-[Ii]d: *//p' .session.headers 2>/dev/null | tr -d '\r'); \
                  if [ -n "$$id" ]; then echo "$$id" > .session; fi; rm -f .session.headers
 
+.PHONY: token
+token: ## Print an access token for the "cli" client
+	@ops/scripts/token.sh
+
 .PHONY: ask ask-json ask-v2 new-session approve deny send-decision
 ask: ## Stream an answer: make ask Q="your question"
 	@test -n "$(Q)" || { echo 'Usage: make ask Q="your question"' >&2; exit 2; }
-	@curl -sN -G "$(BASE_URL)/chat" $(SESSION_HEADER) --data-urlencode "q=$(Q)" $(if $(MODEL),--data-urlencode "model=$(MODEL)") | awk '/^\{/ { print } /^data:/ { sub(/^data: ?/, ""); if (n++) printf "\n"; printf "%s", $$0; fflush(); next } { n = 0 }'; echo; \
+	@curl -sN -G "$(BASE_URL)/chat" $(AUTH) $(SESSION_HEADER) --data-urlencode "q=$(Q)" $(if $(MODEL),--data-urlencode "model=$(MODEL)") | awk '/^\{/ { print } /^data:/ { sub(/^data: ?/, ""); if (n++) printf "\n"; printf "%s", $$0; fflush(); next } { n = 0 }'; echo; \
 	$(SAVE_SESSION)
 
 ask-json: ## Get a structured JSON answer: make ask-json Q="your question"
 	@test -n "$(Q)" || { echo 'Usage: make ask-json Q="your question"' >&2; exit 2; }
-	@curl -s -G "$(BASE_URL)/answer" $(SESSION_HEADER) --data-urlencode "q=$(Q)" $(if $(MODEL),--data-urlencode "model=$(MODEL)") -o .answer.json -w '%{stderr}HTTP %{http_code}\n'; \
+	@curl -s -G "$(BASE_URL)/answer" $(AUTH) $(SESSION_HEADER) --data-urlencode "q=$(Q)" $(if $(MODEL),--data-urlencode "model=$(MODEL)") -o .answer.json -w '%{stderr}HTTP %{http_code}\n'; \
 	cat .answer.json; echo; \
 	$(SAVE_SESSION)
 
 ask-v2: ## The same in API version 2, with status, refusal and usage: make ask-v2 Q="..."
 	@test -n "$(Q)" || { echo 'Usage: make ask-v2 Q="your question"' >&2; exit 2; }
-	@curl -s -G "$(BASE_URL)/answer" -H 'API-Version: 2' $(SESSION_HEADER) --data-urlencode "q=$(Q)" $(if $(MODEL),--data-urlencode "model=$(MODEL)") -o .answer.json -w '%{stderr}HTTP %{http_code}\n'; \
+	@curl -s -G "$(BASE_URL)/answer" -H 'API-Version: 2' $(AUTH) $(SESSION_HEADER) --data-urlencode "q=$(Q)" $(if $(MODEL),--data-urlencode "model=$(MODEL)") -o .answer.json -w '%{stderr}HTTP %{http_code}\n'; \
 	cat .answer.json; echo; \
 	$(SAVE_SESSION)
 
@@ -160,7 +167,7 @@ send-decision:
 	  decisions="$$decisions$${decisions:+,}{\"key\":\"$$key\",\"allow\":$(ALLOW)$$why}"; \
 	done; \
 	test -n "$$decisions" || { echo 'The last ask-json did not pause on a tool call.' >&2; exit 2; }; \
-	curl -s -X POST "$(BASE_URL)/answer/pending/$(ID)/decisions" -H 'Content-Type: application/json' \
+	curl -s -X POST "$(BASE_URL)/answer/pending/$(ID)/decisions" $(AUTH) -H 'Content-Type: application/json' \
 	  -d "{\"decisions\":[$$decisions]}" -D .session.headers -o .answer.json -w '%{stderr}HTTP %{http_code}\n'; \
 	cat .answer.json; echo; \
 	$(SAVE_SESSION)
@@ -170,7 +177,16 @@ new-session: ## Start a new conversation
 	@echo "The next question starts a new conversation."
 
 ##@ Production (part 9)
-.PHONY: dashboard demo-traffic chaos screenshots
+.PHONY: dashboard demo-traffic chaos screenshots budget watch inspector
+watch: ## Ask the contract watcher for a review over A2A: make watch AGENCY="..." [FROM=... TO=...]
+	@test -n "$(AGENCY)" || { echo 'Usage: make watch AGENCY="name or CNPJ" [FROM=2026-11-01 TO=2026-11-30]' >&2; exit 2; }
+	@ops/scripts/watch.sh "$(AGENCY)" "$(FROM)" "$(TO)"
+
+inspector: ## Open the MCP Inspector (needs Node); connect to http://localhost:8080/mcp
+	@npx -y @modelcontextprotocol/inspector@latest
+budget: ## Show what each client has left of its hourly allowance
+	@$(COMPOSE) exec -T app bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080; \
+	  printf "GET /actuator/allowances HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3; sed "1,/^\r$$/d" <&3'; echo
 dashboard: ## Open Grafana (dashboards in the Procurement assistant folder)
 	@echo "http://localhost:3000"; open http://localhost:3000 2>/dev/null || xdg-open http://localhost:3000 2>/dev/null || true
 
@@ -178,10 +194,10 @@ demo-traffic: ## Ask the evaluation questions for MINUTES minutes (paid model ca
 	@ops/scripts/demo-traffic.sh "$(MINUTES)" "$(BASE_URL)"
 
 chaos: ## Restart the app against a stub provider that fails on purpose; no key, no cost
-	@$(COMPOSE) -f compose.yaml -f ops/chaos/compose.chaos.yaml up --build -d app lgtm chaos-stub
+	@$(COMPOSE) -f compose.yaml -f ops/chaos/compose.chaos.yaml up --build -d auth-server app watcher lgtm chaos-stub
 	@echo "The app now talks to the stub. Send traffic with make demo-traffic; undo with make start."
 
-screenshots: ## Save the dashboards and a trace to docs/images/part-09 (needs Chrome)
+screenshots: ## Save the dashboards and a trace to docs/images/part-10 (needs Chrome)
 	@ops/scripts/screenshots.sh
 
 ##@ PNCP data
@@ -246,7 +262,10 @@ judge-check: key ## How often the judge agrees with eval/judge-labels.yaml (paid
 	@$(MVNW) -B -q test -Dtest=JudgeCheck -Djudge.check=true
 
 ##@ Development (Java 25 on your machine)
-.PHONY: key dev build test image doctor
+.PHONY: secrets key dev build test image doctor
+secrets: env ## Generate the OAuth secrets that .env does not have yet
+	@ops/scripts/secrets.sh
+
 key: env ## Check that OPENCODE_API_KEY is set (in .env or the environment)
 	@test -n "$(OPENCODE_API_KEY)" || { \
 	  printf "OPENCODE_API_KEY is not set.\n" >&2; \
@@ -264,6 +283,8 @@ build: ## Compile and package the app (skips tests)
 
 test: ## Compile and run the tests (no API key or network to the model needed)
 	@$(MVNW) -B verify
+	@MAVEN_PROJECT=auth-server/pom.xml $(MVNW) -B verify
+	@MAVEN_PROJECT=watcher/pom.xml $(MVNW) -B verify
 
 image: ## Build the Docker image only
 	@docker build -t procurement-assistant .

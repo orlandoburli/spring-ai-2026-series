@@ -18,6 +18,7 @@ import org.jspecify.annotations.Nullable;
 
 import br.com.orlandoburli.procurement.config.ModelProperties;
 import br.com.orlandoburli.procurement.model.chat.AnswerOutcome;
+import br.com.orlandoburli.procurement.model.chat.AskResponseV2;
 import br.com.orlandoburli.procurement.model.chat.Decisions;
 import br.com.orlandoburli.procurement.model.cost.Metered;
 import br.com.orlandoburli.procurement.service.AskService;

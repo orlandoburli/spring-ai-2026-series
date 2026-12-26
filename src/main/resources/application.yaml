@@ -1,6 +1,14 @@
 spring:
   application:
     name: procurement-assistant
+  # Tokens come from auth-server/. The issuer is the address clients use; in Compose the
+  # keys are fetched over the internal network.
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${AUTH_ISSUER:http://localhost:9000}
+          jwk-set-uri: ${AUTH_JWKS_URI:http://localhost:9000/oauth2/jwks}
   # Version 1 is the response shape clients already use; 2 adds status and usage.
   mvc:
     apiversion:
@@ -25,6 +33,13 @@ spring:
       # A filtered HNSW search keeps scanning until it has enough rows that pass the filter.
       connection-init-sql: SET hnsw.iterative_scan = strict_order
   ai:
+    # Part 10: the lookups and ask, for any MCP client, at /mcp. The part 6 tool callbacks
+    # are not converted: refreshAgencyData needs a confirmation given inside the app.
+    mcp:
+      server:
+        name: procurement-assistant
+        protocol: STREAMABLE
+        tool-callback-converter: false
     tools:
       limits:
         max-total-tool-calls: 8     # per question; the default is 150
@@ -88,7 +103,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health, info, metrics, prometheus
+        include: health, info, metrics, prometheus, allowances
   tracing:
     sampling:
       probability: ${TRACE_SAMPLING:1.0}
@@ -121,6 +136,20 @@ assistant:
     allowed: [deepseek-v4.1-flash, kimi-k3.1-pro, qwen3.8-flash]
 
 procurement:
+  # The contract watcher, called over A2A by the unusualContracts tool.
+  watcher:
+    url: ${WATCHER_URL:http://localhost:8090}
+    timeout: 90s
+    token-uri: ${AUTH_TOKEN_URI:http://localhost:9000/oauth2/token}
+    client-id: assistant
+    client-secret: ${ASSISTANT_CLIENT_SECRET:}
+  # What one OAuth client may use, at list price, so it also works on a subscription.
+  rate-limit:
+    hourly-usd: ${CLIENT_HOURLY_USD:0.50}
+    window: 1h
+    lookups-per-minute: 60
+    # Overrides by client id, for example "watcher: 0.20".
+    clients: {}
   # What may be charged to the balance in a day (UTC). Subscription quota does not count.
   budget:
     daily-usd: ${DAILY_BUDGET_USD:1.00}

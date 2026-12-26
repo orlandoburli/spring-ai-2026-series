@@ -10,6 +10,9 @@ spring:
       - org.springframework.ai.model.session.autoconfigure.SessionServiceAutoConfiguration
       - org.springframework.ai.model.session.jdbc.autoconfigure.JdbcSessionRepositoryAutoConfiguration
   ai:
+    mcp:
+      server:
+        enabled: false
     # The worker only downloads files: no vector store, so no database either.
     vectorstore:
       type: none

@@ -7,8 +7,14 @@ services:
   app:
     build: .
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     environment:
+      # The issuer is what tokens say; the keys are fetched over the Compose network.
+      AUTH_ISSUER: http://localhost:9000
+      AUTH_JWKS_URI: http://auth-server:9000/oauth2/jwks
+      AUTH_TOKEN_URI: http://auth-server:9000/oauth2/token
+      ASSISTANT_CLIENT_SECRET: ${ASSISTANT_CLIENT_SECRET:-}
+      WATCHER_URL: http://watcher:8090
       OPENCODE_API_KEY: ${OPENCODE_API_KEY:?Set OPENCODE_API_KEY in .env (https://opencode.ai/console)}
       OPENCODE_MODEL: ${OPENCODE_MODEL:-deepseek-v4.1-flash}
       OPENCODE_BASE_URL: ${OPENCODE_BASE_URL:-https://opencode.ai/inference/go/openai/v1}
@@ -18,10 +24,13 @@ services:
       OTLP_ENDPOINT: http://lgtm:4318
       OTLP_ENABLED: "true"
       DAILY_BUDGET_USD: ${DAILY_BUDGET_USD:-1.00}
+      CLIENT_HOURLY_USD: ${CLIENT_HOURLY_USD:-0.50}
       JUDGE_SAMPLE_RATE: ${JUDGE_SAMPLE_RATE:-0.05}
     depends_on:
       postgres:
         condition: service_healthy
+      auth-server:
+        condition: service_started
     extra_hosts:
       - "host.docker.internal:host-gateway"   # lets OPENCODE_BASE_URL point at a local server on Linux
     healthcheck:
@@ -29,6 +38,45 @@ services:
       interval: 5s
       timeout: 3s
       retries: 30
+
+  # Issues the OAuth tokens. Its clients and its one user come from .env.
+  auth-server:
+    build: ./auth-server
+    ports:
+      - "127.0.0.1:9000:9000"
+    environment:
+      CLI_CLIENT_SECRET: ${CLI_CLIENT_SECRET:-}
+      WATCHER_CLIENT_SECRET: ${WATCHER_CLIENT_SECRET:-}
+      ASSISTANT_CLIENT_SECRET: ${ASSISTANT_CLIENT_SECRET:-}
+      AUTH_USER_PASSWORD: ${AUTH_USER_PASSWORD:-}
+      OTLP_ENDPOINT: http://lgtm:4318
+      OTLP_ENABLED: "true"
+
+  # Reviews an agency's contracts over A2A. Its data comes only from the app's MCP server.
+  watcher:
+    build: ./watcher
+    ports:
+      - "127.0.0.1:8090:8090"
+    environment:
+      ASSISTANT_URL: http://app:8080
+      # The URL in the Agent Card, so the one the app can reach.
+      WATCHER_PUBLIC_URL: http://watcher:8090
+      AUTH_ISSUER: http://localhost:9000
+      AUTH_JWKS_URI: http://auth-server:9000/oauth2/jwks
+      AUTH_TOKEN_URI: http://auth-server:9000/oauth2/token
+      WATCHER_CLIENT_SECRET: ${WATCHER_CLIENT_SECRET:-}
+      WATCHER_AGENCIES: ${WATCHER_AGENCIES:-}
+      OPENCODE_API_KEY: ${OPENCODE_API_KEY:-}
+      OPENCODE_MODEL: ${OPENCODE_MODEL:-deepseek-v4.1-flash}
+      OPENCODE_BASE_URL: ${OPENCODE_BASE_URL:-https://opencode.ai/inference/go/openai/v1}
+      DB_URL: jdbc:postgresql://postgres:5432/procurement
+      OTLP_ENDPOINT: http://lgtm:4318
+      OTLP_ENABLED: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth-server:
+        condition: service_started
 
   postgres:
     image: pgvector/pgvector:pg17

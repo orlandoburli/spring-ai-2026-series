@@ -40,11 +40,19 @@ public class CostRecorder {
             meters.counter("procurement.cost.missing", "model", name, "stage", stage.key()).increment();
             return;
         }
-        String[] tags = { "model", name, "stage", stage.key(), "billing_source", cost.billingSource() };
+        add(new CallCost(name, stage, tokens(usage.getPromptTokens()), tokens(usage.getCompletionTokens()), cost));
+    }
+
+    /** A cost another service reports, such as the watcher's. Tokens stay with that service. */
+    public void remote(String model, Stage stage, CostReading cost) {
+        add(new CallCost(model, stage, 0, 0, cost));
+    }
+
+    private void add(CallCost call) {
+        CostReading cost = call.cost();
+        String[] tags = { "model", call.model(), "stage", call.stage().key(), "billing_source", cost.billingSource() };
         meters.counter("procurement.cost", tags).increment(cost.usd().doubleValue());
         meters.counter("procurement.cost.list", tags).increment(cost.listUsd().doubleValue());
-        var call = new CallCost(name, stage, tokens(usage.getPromptTokens()),
-                tokens(usage.getCompletionTokens()), cost);
         ledger.current().ifPresent(question -> question.add(call));
         events.publishEvent(call);
     }

@@ -19,7 +19,7 @@ git checkout part-03
 | 7 | [Spring AI in 2026, Part 7: Guardrails](https://blog.orlandoburli.com.br/spring-ai-in-2026-part-7-guardrails-1e220c78f661) | `part-07` |
 | 8 | [Spring AI in 2026, Part 8: Evaluation as a deploy gate](https://blog.orlandoburli.com.br/spring-ai-in-2026-part-8-evaluation-as-a-deploy-gate-49cf25436c9b) | `part-08` |
 | 9 | [Spring AI in 2026, Part 9: Production](https://blog.orlandoburli.com.br/spring-ai-in-2026-part-9-production-977538cd9f60) | `part-09` |
-| 10 | MCP and multi-agent: the assistant as an MCP server, A2A and Agent Skills | `part-10` |
+| 10 | MCP and A2A: the assistant as a server, and a second agent | `part-10` |
 
 All published parts are collected in the [Spring AI in 2026 list](https://medium.com/@orlando.burli/list/spring-ai-in-2026-0efb31832e2f) on Medium.
 
@@ -111,6 +111,8 @@ Set variables on the command line (`make start OPENCODE_MODEL=kimi-k3.1-pro`) or
 | `DAILY_BUDGET_USD` | `1.00` | charged spend per day before questions get 429 |
 | `JUDGE_SAMPLE_RATE` | `0.05` | share of accepted answers the judge scores |
 | `TRACE_SAMPLING` | `1.0` | share of requests traced (`make dev`) |
+| `CLIENT_HOURLY_USD` | `0.50` | what one OAuth client may spend an hour, at list price |
+| `WATCHER_AGENCIES` | empty | agencies the contract watcher reviews daily at 06:00 UTC |
 | `MINUTES` | `5` | `make demo-traffic` |
 | `DB_PORT` | `5433` | host port of the pgvector database |
 | `FROM`, `TO` | last 7 days | `make contracts` (`yyyy-MM-dd`) |
@@ -127,6 +129,8 @@ Any chat model ID from the console's API tab works. The key stays in `.env`, whi
 | `GET /answer?q=...&model=...` | JSON with `text`, `citations`, `confidence` and an optional `caveat`, or 202 when a tool call waits for a decision (API version 1, the default; see part 9 for version 2) |
 | `POST /answer/pending/{id}/decisions` | The same, once each waiting call is allowed or denied |
 | `DELETE /sessions/{id}` | 204, after deleting the conversation and its pending tool calls |
+
+From part 10 the endpoints need a token; `make ask`, `ask-json` and `ask-v2` send one.
 
 Both endpoints answer from the documents in pgvector. Run `make ingest` first: with an empty database the assistant says it has nothing to answer from.
 
@@ -197,7 +201,7 @@ curl -si -G localhost:8080/answer --data-urlencode "q=And for public works?" -H 
 
 **Before production.**
 - The app creates the session tables on startup (`initialize-schema: always`). Use a migration tool instead.
-- There is no authentication: whoever knows a session id can continue that conversation. Tie sessions to the signed-in user.
+- There is no authentication until part 10: whoever knows a session id can continue that conversation. Tie sessions to the signed-in user.
 - Requests of one session run one at a time, with a lock in memory. With more than one instance, route a session to the same instance or lock in the database.
 
 ## Part 6: tools and the agentic loop
@@ -255,7 +259,7 @@ make redteam                                       # 24 attacks and false alarms
 
 **Red team.** `make redteam` runs `src/test/resources/red-team.yaml` against a throwaway pgvector container with planted documents, never your index. It needs the API key and Docker, takes about 10 minutes and is not part of `make test`.
 
-These layers lower the risk; none of them is a proof. There is still no authentication.
+These layers lower the risk; none of them is a proof. Authentication arrives in part 10.
 
 ## Part 8: evaluation as a deploy gate
 
@@ -308,11 +312,44 @@ make screenshots     # docs/images/part-09/, needs Chrome
 
 **Ports.** Grafana (3000), Prometheus (9090) and the OTLP receivers (4317, 4318) listen on `127.0.0.1` only. `grafana/otel-lgtm` is for your machine, not for production.
 
+## Part 10: MCP and A2A
+
+```bash
+make start                                        # also starts auth-server and watcher; creates the OAuth secrets
+make ask-v2 Q="Is there anything unusual in what the Cuiabá city hall signed in October 2026?"
+make watch AGENCY="MUNICIPIO DE CUIABA" FROM=2026-10-01 TO=2026-10-31   # the same review, straight over A2A
+make token                                        # a token for any HTTP, MCP or A2A client
+make budget                                       # what each client has left this hour
+make inspector                                    # MCP Inspector; needs Node
+```
+
+Coming from part 9, run `make stop && make start`: the secrets are added to `.env` and Flyway adds the new tables.
+
+| Service | Port | What it is |
+| --- | --- | --- |
+| `app` | 8080 | the assistant: REST API and MCP server at `/mcp` |
+| `auth-server` | 9000 | OAuth 2.1 authorization server for local runs |
+| `watcher` | 8090 | the contract watcher, an A2A agent |
+
+**MCP server.** Seven tools over streamable HTTP: `find-agencies`, `agency-totals`, `largest-contracts`, `contracts-by-category`, `top-suppliers`, `compare-suppliers` and `ask`, which runs the whole pipeline with guardrails. The data refresh, which needs a person's confirmation, is not exposed.
+
+**Authentication.** `/answer`, `/chat`, `/sessions` and `/mcp` need a bearer token. `procurement.read` covers the lookups, `procurement.ask` the questions, `watcher.review` the watcher. Local clients are `cli`, `watcher` and `assistant`, with secrets in `.env`; MCP clients can also register themselves, for the two `procurement` scopes only. The user for the authorization code flow is `local`, with `AUTH_USER_PASSWORD`.
+
+**Rate limits.** Each client has an hourly allowance in list-price dollars (`CLIENT_HOURLY_USD`), and 60 lookups a minute, kept in PostgreSQL. Over the limit, REST answers 429 with `Retry-After`, and MCP returns a tool error. `X-Allowance-Remaining-USD` comes back on `/answer` version 2.
+
+**Contract watcher.** It reads contracts only through the MCP server, applies two rules (a contract at least 5 times the average of the others in its category, or a supplier with at least half of an agency's value) and asks the model for two or three sentences per flag. The assistant calls it with the `unusualContracts` tool and waits 90 seconds. If it fails, the answer says no review was done and is marked `DEGRADED`. A flag is a statistical outlier, not a finding of irregularity.
+
+**Tracing.** One trace covers the question, the A2A task, the watcher's model calls and its MCP calls back.
+
+**Caveats.** [MCP Security](https://github.com/spring-ai-community/mcp-security) is a community project and [Spring AI Agent](https://github.com/spring-ai-community/spring-ai-agent) (0.8.1) is incubating. That version writes an Agent Card the A2A client cannot read, so the watcher serves the card with the A2A SDK's own mapper, and it starts each run on a new thread, so a small decorator carries the trace across. The authorization server signs with a key created at startup and is for local runs only.
+
 ## Project layout
 
 ```
 .
-├── compose.yaml              # app, pgvector, Grafana, PNCP worker and ingestion job
+├── compose.yaml              # app, auth-server, watcher, pgvector, Grafana, PNCP worker, ingestion
+├── auth-server/              # OAuth authorization server, its own build
+├── watcher/                  # contract watcher agent, its own build
 ├── ops/                      # dashboards, alerts, chaos stub, scripts
 ├── Dockerfile                # multi-stage build on JDK 25
 ├── mvnw, mvnw.cmd, .mvn/     # Maven wrapper and JVM flags

@@ -1,0 +1,61 @@
+# Local authorization server: one signing key per start, clients and one user from .env.
+server:
+  port: 9000
+  servlet:
+    session:
+      cookie:
+        # Cookies ignore the port, so keep this one apart from other apps on localhost.
+        name: AUTH_SERVER_SESSION
+
+spring:
+  application:
+    name: procurement-auth-server
+  security:
+    user:
+      name: local
+      password: ${AUTH_USER_PASSWORD}
+    oauth2:
+      authorizationserver:
+        issuer: ${AUTH_ISSUER:http://localhost:9000}
+        client:
+          cli:
+            registration:
+              client-id: cli
+              client-secret: "{noop}${CLI_CLIENT_SECRET}"
+              client-authentication-methods: client_secret_basic
+              authorization-grant-types: client_credentials
+              scopes: procurement.read, procurement.ask, watcher.review
+          watcher:
+            registration:
+              client-id: watcher
+              client-secret: "{noop}${WATCHER_CLIENT_SECRET}"
+              client-authentication-methods: client_secret_basic
+              authorization-grant-types: client_credentials
+              scopes: procurement.read
+          assistant:
+            registration:
+              client-id: assistant
+              client-secret: "{noop}${ASSISTANT_CLIENT_SECRET}"
+              client-authentication-methods: client_secret_basic
+              authorization-grant-types: client_credentials
+              scopes: watcher.review
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  tracing:
+    sampling:
+      probability: ${TRACE_SAMPLING:1.0}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_ENDPOINT:http://localhost:4318}/v1/traces
+  otlp:
+    metrics:
+      export:
+        url: ${OTLP_ENDPOINT:http://localhost:4318}/v1/metrics
+        step: 10s
+        enabled: ${OTLP_ENABLED:false}

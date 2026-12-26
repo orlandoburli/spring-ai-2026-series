@@ -19,7 +19,7 @@ jobs:
           java-version: "25"
           cache: maven
       - name: Build and test
-        run: ./mvnw -B verify
+        run: make test
       - name: Build Docker image
         run: docker build -t procurement-assistant .
 

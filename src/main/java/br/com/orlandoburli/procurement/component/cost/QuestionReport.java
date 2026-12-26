@@ -41,7 +41,7 @@ public class QuestionReport {
     public void finished(QuestionLedger question) {
         QuestionUsage usage = question.usage();
         BigDecimal list = usage.listCostUsd();
-        log.info("question session=" + question.sessionId() + " charged=" + usage.costUsd().toPlainString()
+        log.info("question session=" + question.sessionId() + " client=" + question.clientId() + " charged=" + usage.costUsd().toPlainString()
                 + " list=" + list.toPlainString() + " stages=" + question.listCostByStage());
         cost.record(list.doubleValue());
         meters.counter("procurement.questions", "degraded", Boolean.toString(question.isDegraded())).increment();
@@ -49,10 +49,10 @@ public class QuestionReport {
         Span span = current == null ? null : current.currentSpan();
         if (span != null) {
             span.tag("session.id", question.sessionId());
+            span.tag("client.id", question.clientId());
         }
         try {
-            rows.add(question.sessionId(), span == null ? null : span.context().traceId(), usage,
-                    question.isDegraded());
+            rows.add(question, span == null ? null : span.context().traceId(), usage);
         }
         catch (RuntimeException e) {
             log.error("Question cost not stored", e);

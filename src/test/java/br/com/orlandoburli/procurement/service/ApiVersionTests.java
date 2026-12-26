@@ -20,6 +20,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
+import br.com.orlandoburli.procurement.component.ratelimit.Allowance;
+import br.com.orlandoburli.procurement.component.security.CurrentClient;
 import br.com.orlandoburli.procurement.component.cost.CostLedger;
 import br.com.orlandoburli.procurement.component.cost.QuestionReport;
 import br.com.orlandoburli.procurement.config.BudgetProperties;
@@ -69,7 +71,7 @@ class ApiVersionTests {
         var spend = mock(SpendDao.class);
         when(spend.spentOn(any(LocalDate.class))).thenReturn(new BigDecimal("1.00"));
         var budget = new BudgetService(spend, new BudgetProperties(BigDecimal.ONE), new SimpleMeterRegistry());
-        mvc(new QuestionMeter(budget, new CostLedger(), mock(QuestionReport.class)))
+        mvc(new QuestionMeter(budget, new CostLedger(), mock(QuestionReport.class), new CurrentClient(), mock(Allowance.class)))
             .perform(get("/answer").param("q", "?"))
             .andExpect(status().isTooManyRequests())
             .andExpect(jsonPath("$.detail").value("The daily budget for model calls is spent. "

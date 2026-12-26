@@ -13,7 +13,7 @@ questions() {
 while ((SECONDS < end)); do
   while read -r question; do
     ((SECONDS < end)) || break
-    curl -s -o /dev/null -w "%{http_code} %{time_total}s  $question\n" --max-time 600 -G "$url/answer" \
+    curl -s -o /dev/null -H "Authorization: Bearer $(ops/scripts/token.sh)" -w "%{http_code} %{time_total}s  $question\n" --max-time 600 -G "$url/answer" \
       -H 'API-Version: 2' --data-urlencode "q=$question" || true
   done < <(questions)
 done

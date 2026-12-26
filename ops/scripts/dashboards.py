@@ -69,6 +69,10 @@ FROM question_cost WHERE $__timeFilter(at) GROUP BY 1 ORDER BY 1"""
 TOP = """SELECT at AS "time", session_id AS "session", list_cost_usd AS "list cost USD",
   cost_usd AS "charged USD", latency_ms / 1000.0 AS "latency", degraded, trace_id AS "trace"
 FROM question_cost WHERE $__timeFilter(at) ORDER BY list_cost_usd DESC LIMIT 10"""
+HOPS = """SELECT at AS "time", session_id AS "session",
+  list_cost_usd - watcher_list_cost_usd AS "assistant USD", watcher_list_cost_usd AS "watcher USD",
+  list_cost_usd AS "total USD", trace_id AS "trace"
+FROM question_cost WHERE $__timeFilter(at) AND watcher_list_cost_usd > 0 ORDER BY at DESC LIMIT 10"""
 TRACE = ('/explore?left=%7B%22datasource%22:%22tempo%22,%22queries%22:%5B%7B%22refId%22:%22A%22,'
          '%22queryType%22:%22traceql%22,%22query%22:%22${__value.raw}%22%7D%5D%7D')
 
@@ -96,16 +100,23 @@ dashboard("procurement-cost", "Procurement: cost", [
     panel("table", "Most expensive questions",
           [{"datasource": DB, "rawSql": TOP, "format": "table", "refId": "A"}], 0, 22, 24, 10,
           defaults={"links": []}),
+    panel("timeseries", "Spend by service, at list price",
+          [query('sum(increase(procurement_cost_list_total{stage!="watcher"}[1m]))', "assistant"),
+           query("sum(increase(watcher_cost_list_total[1m]))", "watcher", "B")],
+          0, 32, 12, 8, "currencyUSD", stacked=True),
+    panel("table", "Questions the watcher helped with: cost per hop",
+          [{"datasource": DB, "rawSql": HOPS, "format": "table", "refId": "A"}], 12, 32, 12, 8),
 ])
 table = json.loads((OUT / "procurement-cost.json").read_text())
-table["panels"][-1]["fieldConfig"]["overrides"] = [
-    {"matcher": {"id": "byName", "options": "trace"}, "properties": [
-        {"id": "links", "value": [{"title": "Open the trace", "url": TRACE}]}]},
-    {"matcher": {"id": "byRegexp", "options": ".*USD"}, "properties": [
-        {"id": "unit", "value": "currencyUSD"}, {"id": "decimals", "value": 5}]},
-    {"matcher": {"id": "byName", "options": "latency"}, "properties": [
-        {"id": "unit", "value": "s"}, {"id": "decimals", "value": 1}]},
-]
+for each in [panel for panel in table["panels"] if panel["type"] == "table"]:
+    each["fieldConfig"]["overrides"] = [
+        {"matcher": {"id": "byName", "options": "trace"}, "properties": [
+            {"id": "links", "value": [{"title": "Open the trace", "url": TRACE}]}]},
+        {"matcher": {"id": "byRegexp", "options": ".*USD"}, "properties": [
+            {"id": "unit", "value": "currencyUSD"}, {"id": "decimals", "value": 5}]},
+        {"matcher": {"id": "byName", "options": "latency"}, "properties": [
+            {"id": "unit", "value": "s"}, {"id": "decimals", "value": 1}]},
+    ]
 (OUT / "procurement-cost.json").write_text(json.dumps(table, indent=2) + "\n")
 
 GEN = "gen_ai_client_operation_milliseconds"
@@ -129,7 +140,7 @@ dashboard("procurement-provider", "Procurement: model provider", [
 dashboard("procurement-trace", "Procurement: one trace", [
     panel("traces", "One question",
           [{"datasource": {"type": "tempo", "uid": "tempo"}, "queryType": "traceql", "query": "$trace",
-            "refId": "A"}], 0, 0, 24, 62),
+            "refId": "A"}], 0, 0, 24, 136),
 ])
 trace = json.loads((OUT / "procurement-trace.json").read_text())
 trace["templating"] = {"list": [{"type": "textbox", "name": "trace", "label": "Trace id"}]}
