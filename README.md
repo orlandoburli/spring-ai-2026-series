@@ -273,7 +273,7 @@ make eval-baseline    # only when a change in the scores is intended
 - The judge is `kimi-k3.1-pro` (`-Deval.judge-model=...` picks another), a different model from the one that answers.
 - To run a few cases: `./mvnw -Peval verify -Deval.only='waiver.*'`.
 
-There is no CI on GitHub: run `make test` and `make eval` locally before a release.
+In CI the `eval` job runs on `part-*` tags and on pull requests labelled `eval`, with the repository secret `OPENCODE_API_KEY`. On a tag, the image is published to `ghcr.io/orlandoburli/spring-ai-2026-series` only if the evaluation passed.
 
 ## Part 9: production
 
@@ -318,7 +318,8 @@ make screenshots     # docs/images/part-09/, needs Chrome
 ├── mvnw, mvnw.cmd, .mvn/     # Maven wrapper and JVM flags
 ├── Makefile                  # every command; run `make` for help
 ├── src/main/java/...         # controller, service, component, tool, dao, model, config, job
-└── src/main/resources/       # application.yaml
+├── src/main/resources/       # application.yaml
+└── .github/workflows/        # CI: build, test, Docker image
 ```
 
 ## Troubleshooting
