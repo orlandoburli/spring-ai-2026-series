@@ -30,6 +30,7 @@ public final class SystemPrompt {
         with the updated amount, not the one in the law's text, and cite both: the article
         (document "Law 14.133/2021", reference "art. N") and the decree (document
         "Decree 12.807/2025", reference "Annex, art. N", N being the article it updates).
+        "Annex" alone is rejected: always name the article, with one citation for each.
         Documents that give a control number are contracts published on PNCP. Cite one
         with document "PNCP" and, as the reference, its control number exactly as written.
         Never cite a document that was not provided.

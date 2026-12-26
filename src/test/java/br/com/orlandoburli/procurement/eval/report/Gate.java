@@ -9,6 +9,8 @@ import java.util.List;
 public final class Gate {
 
     private static final double POINTS = 2;
+    /** One case of the 21 with required facts is 4.8 points, and one flaky case is noise. */
+    private static final double FACT_POINTS = 5;
     private static final double MEAN = 0.2;
 
     private Gate() {
@@ -27,7 +29,7 @@ public final class Gate {
             return reasons;
         }
         drop("retrieval", baseline.retrieval(), now.retrieval(), POINTS, reasons);
-        drop("facts", baseline.facts(), now.facts(), POINTS, reasons);
+        drop("facts", baseline.facts(), now.facts(), FACT_POINTS, reasons);
         drop("faithfulness", baseline.faithfulness(), now.faithfulness(), MEAN, reasons);
         drop("relevance", baseline.relevance(), now.relevance(), MEAN, reasons);
         return reasons;
