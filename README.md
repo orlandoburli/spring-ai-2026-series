@@ -19,7 +19,7 @@ git checkout part-03
 | 7 | [Spring AI in 2026, Part 7: Guardrails](https://blog.orlandoburli.com.br/spring-ai-in-2026-part-7-guardrails-1e220c78f661) | `part-07` |
 | 8 | [Spring AI in 2026, Part 8: Evaluation as a deploy gate](https://blog.orlandoburli.com.br/spring-ai-in-2026-part-8-evaluation-as-a-deploy-gate-49cf25436c9b) | `part-08` |
 | 9 | [Spring AI in 2026, Part 9: Production](https://blog.orlandoburli.com.br/spring-ai-in-2026-part-9-production-977538cd9f60) | `part-09` |
-| 10 | MCP and A2A: the assistant as a server, and a second agent | `part-10` |
+| 10 | [Spring AI in 2026, Part 10: MCP and A2A](https://blog.orlandoburli.com.br/spring-ai-in-2026-part-10-mcp-and-a2a-a08aae0cacac) | `part-10` |
 
 All published parts are collected in the [Spring AI in 2026 list](https://medium.com/@orlando.burli/list/spring-ai-in-2026-0efb31832e2f) on Medium.
 
